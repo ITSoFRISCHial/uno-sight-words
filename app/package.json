@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build && node scripts/write-deployment.mjs",
-    "deploy": "npm run test && npm run build && wrangler deploy"
+    "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
     "@fontsource/andika": "^5.3.1",

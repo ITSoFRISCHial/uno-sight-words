@@ -5,7 +5,7 @@ Update this file with every deploy.
 | Phase | State |
 |---|---|
 | 1. Worker, Durable Objects, engine, tests | done, live since 2026-12-23 |
-| 2. New UI with 2D table, deploy to uno.jeremyfrisch.org | in progress |
+| 2. New UI with 2D table, deploy to uno.jeremyfrisch.org | done, live; iPhone drag-trail fix awaiting owner check |
 | 3. 3D table, first world (Treehouse) | in progress |
 | 4. Sound, haptics, celebrations | not started |
 | 5. More worlds (space, underwater, castle) | not started |
@@ -18,7 +18,7 @@ Update this file with every deploy.
 - `shared/types.ts`, `src/cards/`, `src/ui/tableContract.ts`, config, docs: coordinator
 
 ## Next steps (coordinator)
-1. UI agent finishes: commit, `npm run deploy`, `node scripts/smoke.mjs`, then a separate QA agent plays it in the Orca browser.
+1. UI agent: done and deployed. QA agent is testing it.
 2. 3D agent finishes: same again, with 3D on by default where supported.
 3. QA agent: phones, tablets, 2-4 clients, reconnect, start after a long idle period. Results go in `docs/TESTING.md` (not written yet).
 4. One agent per extra world: space, underwater, castle.

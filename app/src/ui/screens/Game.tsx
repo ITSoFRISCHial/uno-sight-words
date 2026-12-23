@@ -63,6 +63,8 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 	const { mode, world } = useSettings()
 	const reducedMotion = useReducedMotion()
 	const short = useMediaQuery("(max-height: 500px) and (orientation: landscape)")
+	const compact = useMediaQuery("(max-height: 640px) and (orientation: portrait)")
+	const roomy = useMediaQuery("(min-width: 700px) and (min-height: 700px)")
 	const [topRef, topHeight] = useHeight()
 	const [dockRef, dockHeight] = useHeight()
 	const [leaving, setLeaving] = useState(false)
@@ -80,7 +82,7 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 		return () => removeEventListener("beforeunload", warn)
 	}, [playing, !!me]) // eslint-disable-line react-hooks/exhaustive-deps
 
-	const seatsHeight = short || others.length === 0 ? 4 : 96
+	const seatsHeight = short || others.length === 0 ? 4 : compact ? 78 : roomy ? 126 : 96
 	const props: TableProps = {
 		view, subscribe, selected, onTapCard: tapCard, onThrowCard: throwCard, onDraw: draw,
 		pendingPlay, worldId: world, reducedMotion,
@@ -98,7 +100,7 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 	}
 
 	return (
-		<main className={`game ${mine ? "my-turn" : ""} ${short ? "short" : ""} ${reducedMotion ? "calm" : ""}`}>
+		<main className={`game ${mine ? "my-turn" : ""} ${short ? "short" : ""} ${compact ? "compact" : ""} ${roomy ? "roomy" : ""} ${reducedMotion ? "calm" : ""}`}>
 			{Three ? (
 				<Fallback fallback={flat}>
 					<Suspense fallback={flat}><Three {...props} /></Suspense>

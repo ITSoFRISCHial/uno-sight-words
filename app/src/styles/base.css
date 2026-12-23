@@ -178,12 +178,28 @@ body::before {
 .waiting-friends { font-size: 24px; font-weight: 600; }
 
 @media (orientation: landscape) and (max-height: 500px) {
+	.lobby-code h1 { font-size: 18px; }
+	.lobby .block { width: 54px; height: 58px; font-size: 36px; }
+	.lobby .seat-face { width: 62px; height: 62px; font-size: 38px; }
+	.lobby .toy-huge { min-height: 56px; font-size: 24px; }
+	.lobby .round { width: 48px; height: 48px; }
+	.page.lobby { padding-top: calc(8px + var(--safe-t)); padding-bottom: calc(8px + var(--safe-b));
+	}
 	.page.lobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto auto auto 1fr; gap: 10px 18px; align-content: start; }
 	.lobby .bar { grid-column: 1 / -1; }
 	.lobby-code { grid-column: 1; grid-row: 2; gap: 8px; }
-	.lobby-action { grid-column: 1; grid-row: 3 / 5; position: static; background: none; }
+	.lobby-action { grid-column: 1; grid-row: 3 / 5; position: sticky; bottom: 0; background: none; padding: 0; margin: 0; align-self: start; }
 	.lobby .seats { grid-column: 2; grid-row: 2 / 4; align-content: center; }
 	.lobby .words { grid-column: 2; grid-row: 4; }
+}
+
+@media (max-height: 640px) and (orientation: portrait) {
+	.page.lobby { gap: 10px; }
+	.lobby .block { width: 54px; height: 60px; font-size: 38px; }
+	.lobby-code { gap: 8px; }
+	.lobby .seats { gap: 8px; padding: 10px; }
+	.lobby .seat-face { width: 58px; height: 58px; font-size: 36px; }
+	.lobby .toy-huge { min-height: 60px; }
 }
 
 /* Sheets */

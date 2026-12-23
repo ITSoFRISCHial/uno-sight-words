@@ -7,12 +7,12 @@ import { fly, makeSprite, type Box } from "./flight"
 import type { TableProps } from "./tableContract"
 
 const RATIO = 1.5
-const MIN_W = 62
+const MIN_W = 58
 const MAX_W = 150
 /** Horizontal step in card widths: cards never overlap sideways, so no word is ever covered. */
 const STEP = 1.08
 /** Vertical step in card heights: the next row covers only what is below the word. */
-const ROW = 0.76
+const ROW = 0.8
 
 type Layout = { w: number; rows: number; cols: number; scroll: boolean; width: number; height: number }
 
@@ -80,14 +80,16 @@ export const Table2D = ({ view, subscribe, selected, onTapCard, onThrowCard, onD
 	const cards = view.hand.filter(c => !hidden.has(c.id))
 	const region = Math.max(200, size.h - insets.top - insets.bottom)
 	const watching = view.you === null
-	const l = handLayout(cards.length, size.w, region * (region < 320 ? 0.56 : 0.58))
+	// Short landscape screens give up some hand height so the pile stays readable.
+	const share = region >= 320 ? 0.58 : size.w > size.h ? 0.5 : 0.56
+	const l = handLayout(cards.length, size.w, region * share)
 	const handSpace = watching ? 0 : l.height + 30
 	const handTop = size.h - insets.bottom - handSpace
 
 	// The draw pile and discard pile share what is left above the hand.
 	const space = handTop - insets.top
 	const sideRoom = view.players.length > 3 && size.w < 600 ? 150 : 16
-	const pw = Math.round(Math.max(44, Math.min(130, (size.w - sideRoom) / 2.3, (space - 16) / RATIO)))
+	const pw = Math.round(Math.max(44, Math.min(170, (size.w - sideRoom) / 2.3, (space - 16) / RATIO)))
 	const py = insets.top + Math.max(0, (space - pw * RATIO) / 2)
 	const deck: Box = { x: size.w / 2 - pw * 1.1, y: py, w: pw }
 	const pile: Box = { x: size.w / 2 + pw * 0.1, y: py, w: pw }

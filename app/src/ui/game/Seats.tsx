@@ -44,8 +44,8 @@ export const Seat = ({ view, player, slot, of }: { view: RoomView; player: Publi
 	const current = view.status === "playing" && view.currentPlayerId === player.id
 	const [x, row] = SLOTS[Math.min(of, 7)][slot] ?? [50, 0]
 	const away = player.status !== "online"
-	const style: CSSProperties = x === "L" ? { left: 2, top: ROW_Y[row] } : x === "R" ? { right: 2, top: ROW_Y[row] }
-		: { left: `${x}%`, top: ROW_Y[row], translate: "-50% 0" }
+	const top = `calc(${ROW_Y[row]}px * var(--seat-k, 1))`
+	const style: CSSProperties = x === "L" ? { left: 2, top } : x === "R" ? { right: 2, top } : { left: `${x}%`, top, translate: "-50% 0" }
 	return (
 		<li
 			data-seat={player.id}

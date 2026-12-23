@@ -12,7 +12,7 @@
 ```sh
 cd app
 npm ci                     # first time
-npm run deploy             # tests, typecheck, build, wrangler deploy
+npm run deploy             # tests, builds and deploys the current COMMIT from a clean checkout
 node scripts/smoke.mjs     # plays a real two-player game against production
 ```
 Commit first: `deployment.json` records the current commit.

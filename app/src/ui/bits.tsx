@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { AVATARS, CODE_LENGTH, MAX_NAME_LENGTH, type Color } from "../../shared/types"
 import { playSound } from "../audio"
 import type { Profile } from "../net/identity"
@@ -55,7 +56,8 @@ export const Sheet = ({ title, onClose, children, className = "" }: {
 		ref.current?.focus()
 		return () => before?.focus?.()
 	}, [])
-	return (
+	// On <body>, so a sheet opened from the top bar is not trapped under the dock.
+	return createPortal(
 		<div className="veil" onPointerDown={e => { if (e.target === e.currentTarget) onClose?.() }}>
 			<div
 				ref={ref} tabIndex={-1} className={`sheet ${className}`} role="dialog" aria-modal="true" aria-label={title}
@@ -67,6 +69,7 @@ export const Sheet = ({ title, onClose, children, className = "" }: {
 				</div>
 				{children}
 			</div>
-		</div>
+		</div>,
+		document.body,
 	)
 }
