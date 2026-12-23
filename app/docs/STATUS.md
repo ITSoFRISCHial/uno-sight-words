@@ -2,27 +2,32 @@
 
 Update this file with every deploy.
 
-| Phase | State |
+**Live:** https://uno.jeremyfrisch.org. Everything on the `cloudflare` branch is deployed unless noted here.
+
+| Part | State |
 |---|---|
-| 1. Worker, Durable Objects, engine, tests | done, live since 2026-12-23 |
-| 2. New UI with 2D table, deploy to uno.jeremyfrisch.org | done, live; iPhone drag-trail fix awaiting owner check |
-| 3. 3D table, first world (Treehouse) | done, live; speed on real phones not measured |
-| 4. Sound, haptics, celebrations | built; not yet listened to on a device |
-| 5. More worlds | space and castle live; underwater stopped at the owner's request, unfinished on branch `wip/underwater-world`. Start no new worlds unless asked |
-| 6. Multi-client, reconnect, idle-start and device testing | in progress |
+| Worker, Durable Objects, rules, tests | done |
+| Home, lobby, HUD, 2D table | done |
+| 3D table; Treehouse, Outer Space and Magic Castle | done |
+| Sound and haptics | built; nobody has listened on a device yet |
+| Testing | see `TESTING.md`; real phones still to do |
 
-## File ownership while agents work in parallel
-- `worker/`, `shared/engine.ts`, `test/`: server agent
-- `src/App.tsx`, `src/main.tsx`, `src/net/`, `src/ui/`, `src/styles*`, `index.html`, `public/`: UI agent
-- `src/three/`: 3D agent
-- `shared/types.ts`, `src/cards/`, `src/ui/tableContract.ts`, config, docs: coordinator
+## Waiting for the owner
+1. On a real iPhone: ghost trails gone in 2D mode, 3D smooth, sounds play, join-code box rises above the keyboard.
+2. A real multiplayer game.
+3. When happy: retire the old hosting (steps in `DEPLOYMENT.md`). Do not touch `master` before that.
 
-## Next steps (coordinator)
-1. UI agent: done and deployed. QA agent is testing it.
-2. 3D agent: done and deployed.
-3. QA agent: phones, tablets, 2-4 clients, reconnect, start after a long idle period. Results go in `docs/TESTING.md` (not written yet).
-4. Space and castle are deployed. No other worlds for now.
-4a. `fix/mobile-join-keyboard` (another session, checkout ~/Code/uno-join-fix) is waiting for the owner's approval; do not merge it before that.
-5. Leave the dev server running at http://localhost:4310 for the owner. Don't touch `master` or the old hosting.
+## Known issues
+- Phone landscape: event messages briefly cover the colour and turn; the room code is not shown.
+- 8 players on tablets: card fans slightly overlap neighbouring name plates.
+- iOS Safari has no vibration support, so haptics work on Android only.
+- `@cloudflare/vitest-pool-workers` was renamed to `@cloudflare/vitest-plugin`; move when convenient.
+- `npm audit` reports issues in development tools only (via Wrangler/Miniflare), not in shipped code.
 
-Keep the coordinator's context small: delegate reading, building and testing, and ask for short reports.
+## Paused
+- Underwater world: unfinished and never reviewed, on `wip/underwater-world`. Start no new worlds unless asked.
+
+## Handy scripts (in `app/`)
+- `node scripts/smoke.mjs [URL]`: full two-player game with a reconnect.
+- `node scripts/idle.mjs [minutes] [URL]`: leaves a game empty, then times the return.
+- `node scripts/partner.mjs URL CODE [delay ms]`: a scripted opponent for testing alone.

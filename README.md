@@ -1,3 +1,5 @@
+> **Current version:** the sight-words game in [`app/`](app/), live at https://uno.jeremyfrisch.org. Start with [`AGENTS.md`](AGENTS.md). The rest of this page describes the original project it grew from.
+
 <p align="center">
 	<img src="./assets/uno_icon.png" width="200" alt="icon example" />
 </p>	
