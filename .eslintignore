@@ -9,3 +9,5 @@ coverage
 
 # Service worker file
 service-worker.js
+# New app: checked by its own TypeScript build
+app

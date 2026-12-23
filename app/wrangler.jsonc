@@ -1,0 +1,20 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "uno-sight-words",
+	"account_id": "4aa4dc8bfeeeacfe7e284620753b9a75",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-11-23",
+	"assets": {
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*"]
+	},
+	"durable_objects": {
+		"bindings": [
+			{ "name": "ROOM", "class_name": "Room" },
+			{ "name": "LOBBY", "class_name": "Lobby" }
+		]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Lobby"] }],
+	"routes": [{ "pattern": "uno.jeremyfrisch.org", "custom_domain": true }],
+	"observability": { "enabled": true }
+}

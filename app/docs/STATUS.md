@@ -1,0 +1,18 @@
+# Status
+
+Update this file with every deploy.
+
+| Phase | State |
+|---|---|
+| 1. Worker, Durable Objects, engine, tests | in progress |
+| 2. New UI with 2D table, deploy to uno.jeremyfrisch.org | in progress |
+| 3. 3D table, first world (Treehouse) | in progress |
+| 4. Sound, haptics, celebrations | not started |
+| 5. More worlds (space, underwater, castle) | not started |
+| 6. Multi-client, reconnect, idle-start and device testing | not started |
+
+## File ownership while agents work in parallel
+- `worker/`, `shared/engine.ts`, `test/`: server agent
+- `src/App.tsx`, `src/main.tsx`, `src/net/`, `src/ui/`, `src/styles*`, `index.html`, `public/`: UI agent
+- `src/three/`: 3D agent
+- `shared/types.ts`, `src/cards/`, `src/ui/tableContract.ts`, config, docs: coordinator
