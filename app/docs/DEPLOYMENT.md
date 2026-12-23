@@ -12,10 +12,9 @@
 ```sh
 cd app
 npm ci                     # first time
-npm run deploy             # tests, builds and deploys the current COMMIT from a clean checkout
-node scripts/smoke.mjs     # plays a real two-player game against production
+npm run -s ship            # push, deploy, wait for the new version, smoke test; prints one line
 ```
-Commit first: `deployment.json` records the current commit.
+Commit first. `ship` refuses a dirty tree, a branch other than `cloudflare`, or one behind origin; `AGENTS.md`, "Shipping to production", says what to do then. The parts also run alone: `npm run deploy` (tests, builds and deploys the current commit from a clean checkout) and `node scripts/smoke.mjs`.
 
 Needs Wrangler logged in (`npx wrangler whoami`) with Workers, routes and certificate access. There are no secrets or environment variables.
 

@@ -9,4 +9,13 @@ Start here, then read `app/docs/STATUS.md` (what is done, what is next).
 
 Commands, run in `app/`: `npm run dev` (http://localhost:4310, includes the Worker), `npm test`, `npm run build`, `npm run deploy`.
 
+## Shipping to production
+
+Only when the owner asked to deploy. Commit the finished work on `cloudflare`, then run `cd app && npm run -s ship` (allow 10 minutes) and report the line it prints. It pushes, deploys, waits for the new version and runs the smoke test.
+
+- `SHIP REFUSED`: fix what it names (commit your own finished files, switch to `cloudflare`, `git pull --ff-only`, or `npm ci`) and rerun. If the uncommitted files are not yours, stop and report them.
+- `SHIP FAILED`, production `unchanged`: report the step and the log lines. Rerun once only if it was a network error.
+- `SHIP FAILED`, production `CHANGED` or `UNKNOWN`: report it, with the rollback command it prints. Do not roll back unless the owner says so.
+- A permission denial: stop and report it. Do not run the steps another way.
+
 Docs: `app/docs/ARCHITECTURE.md`, `app/docs/DEPLOYMENT.md`, `app/docs/TESTING.md`, `app/docs/STATUS.md`.
