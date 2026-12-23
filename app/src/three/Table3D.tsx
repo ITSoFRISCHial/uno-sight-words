@@ -32,7 +32,7 @@ const Driver = ({ stage, calm, quality, onSlow }: { stage: Stage; calm: boolean;
 			const gap = ms - last
 			last = ms
 			// A covered window can get about one frame a second: show the current state instead of falling behind.
-			if (gap > 700) stage.reset()
+			if (gap > 700) stage.reset(undefined, true)
 			// Judge speed only on consecutive busy frames; ignore pauses such as a tab switch.
 			if (awake && gap < 250) {
 				seen++
@@ -92,9 +92,9 @@ const Scene = ({ quality, onSlow, ...props }: TableProps & { quality: Quality; o
 	useLayoutEffect(() => { stage?.setProps(props, width, height) })
 
 	const others = opponentsOf(props.view).length
-	const { top, bottom } = props.insets
+	const { top, bottom, side } = props.insets
 	// The world is composed for a normal hand and does not follow every draw.
-	const layout: TableLayout = useMemo(() => computeLayout(width, height, { top, bottom }, 7, others), [width, height, top, bottom, others])
+	const layout: TableLayout = useMemo(() => computeLayout(width, height, { top, bottom, side: side ?? 0 }, 7, others), [width, height, top, bottom, side, others])
 	if (!stage) return null
 	return (
 		<>

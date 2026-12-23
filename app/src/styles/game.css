@@ -74,6 +74,22 @@
 .short .hint { display: none; }
 @media (min-width: 900px) { .game:not(.short) .dock { flex-direction: row; justify-content: center; gap: 28px; } .game:not(.short) .action-row { width: auto; } }
 
+/* With the 3D table the dock moves into the top bar, so whole cards fit under the pile. */
+.three.short .dock {
+	top: 0; bottom: auto; left: calc(64px + var(--safe-l)); right: calc(124px + var(--safe-r)); width: fit-content; max-width: calc(100% - 188px - var(--safe-l) - var(--safe-r));
+	margin-inline: auto; flex-wrap: nowrap; gap: 10px; min-height: calc(54px + var(--safe-t)); padding: var(--safe-t) 12px 0; border-radius: 0 0 20px 20px; box-shadow: 0 3px 10px rgb(0 0 0 / .35);
+}
+.three.short.my-turn .dock { box-shadow: 0 4px 0 var(--sun); }
+.three.short .pills { flex-wrap: nowrap; flex: none; }
+.three.short .pill { white-space: nowrap; padding-inline: 10px; }
+.three.short .action-row { min-height: 0; gap: 8px; }
+.three.short .action-row .toy { margin-bottom: 4px; min-height: 46px; padding: 4px 14px; font-size: 19px; white-space: nowrap; }
+.three.short .turn-text { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.three.short .way { display: none; }
+@media (max-width: 700px) { .three.short .action-row:has(.toy) .turn-text { display: none; } }
+/* Measured by the 3D table: width is the wider of the two side insets. */
+.safe-size { position: absolute; visibility: hidden; pointer-events: none; width: max(var(--safe-l), var(--safe-r)); height: var(--safe-b); }
+
 /* Small portrait phones: tighter seats and dock, so the hand keeps two rows. */
 .compact { --seat-k: .78; }
 .compact .players.around .face { width: 46px; height: 46px; }

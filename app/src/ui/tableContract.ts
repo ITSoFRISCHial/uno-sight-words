@@ -21,8 +21,8 @@ export type TableProps = {
 	pendingPlay: { cards: Card[]; color?: Color } | null
 	worldId: string
 	reducedMotion: boolean
-	/** Pixels covered by the HUD at the top and bottom, so nothing important is drawn underneath. */
-	insets: { top: number; bottom: number }
+	/** Pixels covered by the HUD at the top and bottom, so nothing important is drawn underneath. `side`: notch, both sides. */
+	insets: { top: number; bottom: number; side?: number }
 }
 
 /** Seat order for a viewer: you first (bottom), then others in play order clockwise. */

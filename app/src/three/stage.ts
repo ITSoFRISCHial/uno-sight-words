@@ -176,7 +176,7 @@ export class Stage {
 		const old = this.props
 		this.props = props
 		const resized = w !== this.size.w || h !== this.size.h
-			|| old?.insets.top !== props.insets.top || old?.insets.bottom !== props.insets.bottom
+			|| old?.insets.top !== props.insets.top || old?.insets.bottom !== props.insets.bottom || old?.insets.side !== props.insets.side
 		this.size = { w, h }
 		if (first || props.view.code !== this.view.code || props.view.you !== this.view.you) {
 			this.pending = props.pendingPlay
@@ -200,8 +200,8 @@ export class Stage {
 		this.wake()
 	}
 
-	/** Forget all motion and show `view` as it is. */
-	reset(view: RoomView = this.fallback?.view ?? this.view): void {
+	/** Forget all motion and show `view` as it is. After a mere hiccup a finger may still be holding a card: `keepDrag`. */
+	reset(view: RoomView = this.fallback?.view ?? this.view, keepDrag = false): void {
 		for (const o of [...this.objs.values()]) this.remove(o)
 		this.timers = []
 		this.fallback = null
@@ -212,7 +212,7 @@ export class Stage {
 		this.confettiUntil = 0
 		this.riffle = 1
 		this.limbo = null
-		this.drag = null
+		if (!keepDrag) this.drag = null
 		this.seats = []
 		this.view = view
 		this.layout = this.measure()
@@ -979,10 +979,11 @@ export class Stage {
 			if (Math.abs(g) > 0.01) { s.glow += g * (1 - Math.exp(-dt * 6)); busy = true }
 			const bob = still ? 0 : s.glow * Math.sin(now * 3.2) * 0.035
 			const size = s.scale * (1 + s.glow * 0.2)
+			const fans = this.layout.fans
 			for (let c = 0; c < live && n < 200; c++) {
 				const it = s.angles[c]!, goal = c < s.shown ? (c - (s.shown - 1) / 2) * step : 0.6, gs = c < s.shown ? 1 : 0
 				if (Math.abs(goal - it.a) + Math.abs(gs - it.s) > 0.004) { it.a += (goal - it.a) * k; it.s += (gs - it.s) * k; busy = true } else { it.a = goal; it.s = gs }
-				if (it.s < 0.02) continue
+				if (it.s < 0.02 || !fans) continue
 				const R = 1.55
 				this.v1.set(Math.sin(it.a) * R, (Math.cos(it.a) - 1) * R, c * 0.028).multiplyScalar(size).applyQuaternion(q)
 				this.v1.x += s.x; this.v1.y += (SEAT_LIFT + bob + s.glow * 0.08) * s.scale; this.v1.z += s.z
@@ -990,11 +991,15 @@ export class Stage {
 				this.backs.setMatrixAt(n++, this.m1.compose(this.v1, this.q2.premultiply(q).multiply(FLIP), this.v2.setScalar(size * it.s)))
 			}
 			while (s.angles.length > s.shown && s.angles[s.angles.length - 1]!.s < 0.03) s.angles.pop()
-			if (live) {
+			if (live && fans) {
 				this.v1.set(s.x, 0.014, s.z + 0.1 * s.scale)
 				this.soft.push(this.v1, FLAT, s.scale, 1.5, 0.35, 0.42, 0.2, this.shadowColor, this.shadowOpacity * 0.8)
 			}
-			if (s.glow > 0.01) {
+			if (s.glow > 0.01 && !fans) {
+				// No cards to light up: a glow behind the name plate.
+				this.v1.set(s.x, SEAT_LIFT * s.scale, s.z)
+				this.soft.push(this.v1, this.camQuat, s.scale, 2.6, 2.8, 0.9, 0.8, GOLD, s.glow * (still ? 0.9 : 0.8 + 0.2 * Math.sin(now * 3.2)), 0.1)
+			} else if (s.glow > 0.01) {
 				const pulse = still ? 0.9 : 0.8 + 0.2 * Math.sin(now * 3.2)
 				// Spotlight on the table, then a bright halo hugging the fan.
 				this.v1.set(s.x, 0.018, s.z + 0.3 * s.scale)

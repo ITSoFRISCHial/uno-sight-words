@@ -1,7 +1,7 @@
 import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { RoomView } from "../../../shared/types"
 import { cardLabel } from "../../cards/paintCard"
-import { seatScreenPositions } from "../../three/layout"
+import { fansFit, seatScreenPositions } from "../../three/layout"
 import { draw, leaveRoom, playSelected, setChatOpen, subscribe, tapCard, throwCard, useRoom } from "../../net/store"
 import { COLOR_NAME, COLOR_SHAPE, Sheet } from "../bits"
 import { Chat, ChatButton } from "../game/Chat"
@@ -76,12 +76,13 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 	const chatOpen = useRoom(s => s.chatOpen)
 	const { mode, world } = useSettings()
 	const reducedMotion = useReducedMotion()
-	const short = useMediaQuery("(max-height: 500px) and (orientation: landscape)")
+	const short = useMediaQuery("(max-height: 519px) and (orientation: landscape)")
 	const compact = useMediaQuery("(max-height: 640px) and (orientation: portrait)")
 	const roomy = useMediaQuery("(min-width: 700px) and (min-height: 700px)")
 	const [gameRef, game] = useSize()
 	const [topRef, { height: topHeight }] = useSize()
 	const [dockRef, { height: dockHeight }] = useSize()
+	const [safeRef, safe] = useSize()
 	const [threeUp, setThreeUp] = useState(false)
 	const [leaving, setLeaving] = useState(false)
 
@@ -105,18 +106,25 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 		insets: { top: topHeight + seatsHeight, bottom: dockHeight },
 	}
 	const flat = <Table2D {...props} />
+	// In 3D the dock of a phone on its side is part of the top bar, and players without a fan need no room above it.
+	const fans = fansFit(game.width, game.height, others.length)
+	const insets3D = {
+		top: topHeight + (fans ? seatsHeight : 4),
+		bottom: short ? safe.height : dockHeight,
+		side: safe.width,
+	}
 	const Three = can3D && (mode === "3d" || (mode === "auto" && !reducedMotion)) ? Table3D : null
 
 	const turnText = !playing ? "Game over" : mine ? "Your turn!" : current ? `${current.name}’s turn` : "Starting…"
 	// In 3D each name plate sits under that player's fan of cards.
 	const spots = Three && threeUp && game.width > 0
-		? new Map(seatScreenPositions(view, game.width, game.height, props.insets).map(s => [s.playerId, s]))
+		? new Map(seatScreenPositions(view, game.width, game.height, insets3D).map(s => [s.playerId, s]))
 		: null
 	const seats = others.map((p, i) => {
 		const s = spots?.get(p.id)
 		// Above the fan: below it, on a phone, the plate would sit on the draw pile.
 		const height = roomy ? 76 : 56
-		const spot = s && { x: s.x, y: Math.max(topHeight, s.y - s.halfHeight * 0.6 - height), width: Math.max(48, Math.min(96, s.halfWidth * 2)), bounds: game.width }
+		const spot = s && (s.plate ? { ...s.plate, bounds: game.width } : { x: s.x, y: Math.max(topHeight, s.y - s.halfHeight * 0.6 - height), width: Math.max(48, Math.min(96, s.halfWidth * 2)), bounds: game.width })
 		return <Seat key={p.id} view={view} player={p} slot={i} of={others.length} spot={spot} tight={compact} />
 	})
 
@@ -129,13 +137,13 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 		<main ref={gameRef} className={`game ${spots ? "three" : "flat"} ${mine ? "my-turn" : ""} ${short ? "short" : ""} ${compact ? "compact" : ""} ${roomy ? "roomy" : ""} ${reducedMotion ? "calm" : ""}`}>
 			{Three ? (
 				<Fallback fallback={flat} onFail={() => setThreeUp(false)}>
-					<Suspense fallback={flat}><Three {...props} /><Up set={setThreeUp} /></Suspense>
+					<Suspense fallback={flat}><Three {...props} insets={insets3D} /><Up set={setThreeUp} /></Suspense>
 				</Fallback>
 			) : flat}
 
 			<header className="topbar" ref={topRef}>
 				<button className="round" onClick={() => setLeaving(true)} aria-label="Leave the game">🏠</button>
-				{short && !spots ? <ul className="players in-bar">{seats}</ul> : <span className="spacer room-code"><span>{view.code}</span></span>}
+				{short && !spots ? <ul className="players in-bar">{seats}</ul> : short ? <span className="spacer" /> : <span className="spacer room-code"><span>{view.code}</span></span>}
 				{me && <ChatButton onClick={() => setChatOpen(true)} />}
 				<SettingsButton />
 			</header>
@@ -149,7 +157,7 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 						: playing && <span className="pill">Any colour</span>}
 					{playing && view.players.length > 2 && (
 						<span className="pill" aria-label={view.direction === 1 ? "Turns go to the left" : "Turns go to the right"}>
-							<span className="arrow" aria-hidden="true">{view.direction === 1 ? "↻" : "↺"}</span> {view.direction === 1 ? "This way" : "Other way"}
+							<span className="arrow" aria-hidden="true">{view.direction === 1 ? "↻" : "↺"}</span><span className="way"> {view.direction === 1 ? "This way" : "Other way"}</span>
 						</span>
 					)}
 					{view.pendingDraw > 0 && <span className="pill combo">+{view.pendingDraw} cards</span>}
@@ -169,6 +177,7 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 				{selected.length > 0 && <p className="hint">Tap matching cards to add them</p>}
 			</footer>
 
+			<div className="safe-size" ref={safeRef} aria-hidden="true" />
 			<HiddenControls view={view} />
 			<div className="sr-only" aria-live="polite">{turnText}</div>
 			<Banners />

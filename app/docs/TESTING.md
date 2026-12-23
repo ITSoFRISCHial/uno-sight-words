@@ -21,6 +21,23 @@ Local dev server, scripted with Playwright 1.66 (Chromium and WebKit, headless, 
 | Hands of 12 and 15 cards fit at 320x568; 24 scrolls with arrows (hand injected into the client) | Chromium, WebKit | pass |
 | Screenshots at 320x568, 390x844, 844x390, 820x1180, 1180x820; three 3D worlds | Chromium, WebKit | reviewed |
 
+## 3D small-screen and touch pass, 2026-12-23
+
+Playwright 1.66 with an iPhone profile, against the dev server on 4312 (Vite allows one per project). "Scripted" means the real UI with a scripted server view.
+
+| What | Engine | Result |
+|---|---|---|
+| Treehouse at 320x568, 390x844, 667x375, 844x390, 820x1180, 1440x900 with 2, 4, 8 players and hands of 7 and 15 (scripted): screenshots and a check for overlapping boxes | Chromium; phone sizes with 4 and 8 players also WebKit | pass on phones; tablet notes below |
+| Castle and space at 390x844 with 2, 4, 8 players; 844x390 with 8 | Chromium | pass |
+| Notch insets (844x390, 932x430, 390x844), Safari-like heights (390x664, 844x340, 667x331) | Chromium | pass |
+| Old and new layout maths where fans still show above the pile, 350 cases | Node | identical |
+| Tap playable, unplayable, low on a card, and the deck (scripted, 390x844 and 844x390) | Chromium, WebKit (trusted touch) | pass |
+| Drag to pile, flick, weak release, flick down, unplayable drag, second finger, pointercancel, 900 ms freeze mid-drag | Chromium (CDP touch), WebKit (**synthetic pointer events only**) | pass |
+| Swipe, pinch and double tap do not scroll or zoom | Chromium (CDP); WebKit: only `touch-action: none` checked | pass |
+| Real Worker games by touching the canvas: 8 players 844x390, 3 at 320x568 (taps and drags); 4 at 390x844 castle, 2 at 667x375 space (WebKit, taps) | Chromium, WebKit | pass; three finished, the 667x375 game was stopped after 80 s |
+
+Fixed: in landscape the 3D dock is now part of the top bar, so whole cards show; players without room for a fan are plates with a count; a frame gap over 0.7 s no longer drops a held card.
+
 ## Fixed in this pass
 
 - A player who was ready got a solo game when the only other player left. It now waits (test added).
@@ -36,10 +53,9 @@ Local dev server, scripted with Playwright 1.66 (Chromium and WebKit, headless, 
 ## Not tested or still open
 
 - **Owner: on a real iPhone, confirm that dragging a card leaves no ghost trails.**
-- Touch drag, flick and cancel on the 3D canvas.
 - Real devices: sound, haptics, speed, screen lock and app switching, Wi-Fi to mobile data.
 - Cold start after a long idle period against production.
-- WebKit touch drag (only mouse drag was possible).
-- 3D with 8 players on a phone: fans and name plates crowd and overlap. At 320px the side fans sit partly behind the draw pile.
-- 3D on short landscape screens: the bottom of each hand card is behind the dock (the centre word stays visible).
+- WebKit trusted multi-step touch: drag, flick, second finger, cancel, pinch (Playwright only offers taps). Check on an iPhone.
+- 3D with 8 players on tablets (768 to 1180 wide): a fan slightly overlaps a neighbour's plate, as before.
+- 3D in landscape: event messages cover the colour and turn in the top bar for 1 to 2 seconds, and the room code is not shown.
 - If a phone loses its network without closing the connection, others may see that player as here until their turn times out.
