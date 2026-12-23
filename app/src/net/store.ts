@@ -2,7 +2,7 @@ import { create } from "zustand"
 import type {
 	Card, ChatMessage, ClientMessage, Color, ErrorCode, GameEvent, HandCard, RoomView, ServerMessage, ThrowInfo,
 } from "../../shared/types"
-import { isWild } from "../../shared/types"
+import { isPractice, isWild } from "../../shared/types"
 import { haptic, playSound, type SoundName } from "../audio"
 import { findRoom } from "./api"
 import { getToken, type Profile } from "./identity"
@@ -95,6 +95,10 @@ const onServer = (msg: ServerMessage) => {
 				if (sound) feedback(sound)
 			}
 			if (mine && !wasMine) feedback("turn")
+			if (s.view && isPractice(s.view) && view.status === "waiting") {
+				const friend = view.players.find(p => p.id !== view.you && p.status !== "offline")
+				notify(friend ? `${friend.name} is here! Let’s play together` : "Practice is over. A friend came by")
+			}
 			listeners.forEach(fn => fn(events, view))
 			break
 		}

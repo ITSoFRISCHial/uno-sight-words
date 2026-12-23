@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { CODE_ALPHABET, CODE_LENGTH, type Card } from "../../../shared/types"
+import { CODE_ALPHABET, CODE_LENGTH, isPractice, type Card } from "../../../shared/types"
 import { playSound } from "../../audio"
 import { createRoom, findRoom, TooMany } from "../../net/api"
 import { cleanName, loadProfile, randomAvatar, saveProfile, type Profile } from "../../net/identity"
@@ -144,7 +144,7 @@ export const Home = ({ go }: { go: (code: string) => void }) => {
 						{open?.length === 0 && <p>No games yet. Press “New game” to start one.</p>}
 						<ul>
 							{open?.map(r => {
-								const watch = r.status !== "waiting" || r.players.length >= r.maxPlayers
+								const watch = (r.status !== "waiting" && !isPractice(r)) || r.players.length >= r.maxPlayers
 								return (
 									<li key={r.code}>
 										<button onClick={() => void join(r.code)} disabled={busy}>

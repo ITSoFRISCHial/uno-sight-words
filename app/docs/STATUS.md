@@ -9,6 +9,7 @@ Update this file with every deploy.
 | Worker, Durable Objects, rules, tests | done |
 | Home, lobby, HUD, 2D table | done |
 | 3D table; Treehouse, Outer Space and Magic Castle | done |
+| A friend joining ends a practice game; both ready up for a new one | done |
 | Sound and haptics | built; nobody has listened on a device yet |
 | Testing | see `TESTING.md`; real phones still to do |
 

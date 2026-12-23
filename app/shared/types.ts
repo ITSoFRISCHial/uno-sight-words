@@ -148,5 +148,9 @@ export const CODE_ALPHABET = "BCDFGHJKMNPQRTVWXY"
 export const CODE_LENGTH = 4
 export const AVATARS = ["🦊", "🐼", "🦁", "🐸", "🐵", "🦄", "🐯", "🐙", "🐧", "🐰", "🐲", "🦉"] as const
 
+/** One person playing alone. Dealing drops absent players, so a real game always has two or more seats. */
+export const isPractice = (room: { status: RoomStatus; players: readonly unknown[] }): boolean =>
+	room.status === "playing" && room.players.length === 1
+
 export const isWild = (card: Pick<Card, "type">): boolean =>
 	card.type === "buy-4" || card.type === "change-color"

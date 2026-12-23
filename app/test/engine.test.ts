@@ -124,6 +124,17 @@ describe("setup", () => {
 		expect(engine.setReady(result.state, "p0", true, ctx()).state.status).toBe("playing")
 	})
 
+	it("ends a practice game when a friend joins, then deals to both", () => {
+		const practice = ready(room(1))
+		expect(practice.status).toBe("playing")
+		const { state } = engine.addPlayer(practice, { id: "p1", name: "P1", avatar: "🦊" }, ctx())
+		expect(state).toMatchObject({ status: "waiting", drawPile: [], discard: [], turnEndsAt: null, activeColor: null })
+		expect(state.players).toMatchObject([{ id: "p0", ready: false, hand: [] }, { id: "p1", ready: false, hand: [] }])
+		const game = ready(state)
+		expect(game.status).toBe("playing")
+		expect(game.players.map(p => p.hand.length)).toEqual([7, 7])
+	})
+
 	it("never mutates the state passed in", () => {
 		const state = room(2)
 		const copy = structuredClone(state)

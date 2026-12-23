@@ -86,6 +86,7 @@ export const Lobby = ({ view, goHome }: { view: RoomView; goHome: () => void }) 
 						<>
 							<p className="waiting-friends" role="status">Waiting for friends…</p>
 							<button className="toy toy-paper" onClick={() => sendReady(true)}>Practise by myself</button>
+							<p>Friends can still join while you practise.</p>
 						</>
 					) : (
 						<>

@@ -2,7 +2,7 @@
 
 ## Automated
 
-`npm test` (53 engine and Worker tests), `npx tsc --noEmit`, `npx vite build`: all passed on 2026-12-23.
+`npm test` (55 engine and Worker tests), `npx tsc --noEmit`, `npx vite build`: all passed on 2026-12-23.
 
 ## Browser pass, 2026-12-23
 
@@ -20,6 +20,10 @@ Local dev server, scripted with Playwright 1.66 (Chromium and WebKit, headless, 
 | 2D drag, flick, weak release, pointercancel, unplayable card; one copy of a held card, none left after | Chromium (CDP touch), WebKit (mouse only) | pass |
 | Hands of 12 and 15 cards fit at 320x568; 24 scrolls with arrows (hand injected into the client) | Chromium, WebKit | pass |
 | Screenshots at 320x568, 390x844, 844x390, 820x1180, 1180x820; three 3D worlds | Chromium, WebKit | reviewed |
+
+## Friend joins a practice game, 2026-12-23
+
+agent-browser (Chromium, headless) against the dev server: Home shows "Join" for a practice game; a friend joining by code moves both to the lobby, also with the colour chooser open; both ready deals 7 each; a third person watches; reload keeps practice; notice checked at 390x844, 320x568, 844x390. Not tried on a real device.
 
 ## 3D small-screen and touch pass, 2026-12-23
 

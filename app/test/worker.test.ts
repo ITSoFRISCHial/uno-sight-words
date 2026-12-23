@@ -277,6 +277,26 @@ describe("playing over sockets", () => {
 		expect(rematch.players.map(p => p.name)).toEqual(["Ann", "Cat"])
 	})
 
+	it("lets a friend interrupt practice, but not the practising player's own reconnect", async () => {
+		const code = await createRoom()
+		const ann = await client(code, "ann-0009", "Ann")
+		ann.send({ t: "ready", ready: true })
+		await ann.state(v => v.status === "playing")
+		const back = await client(code, "ann-0009", "Ann")
+		expect(await back.state()).toMatchObject({ status: "playing", players: [{ name: "Ann" }] })
+
+		const bob = await client(code, "bob-0009", "Bob")
+		expect((await bob.state()).you).not.toBeNull()
+		const lobby = await back.state(v => v.status === "waiting")
+		expect(lobby.players).toMatchObject([{ name: "Ann", ready: false }, { name: "Bob", ready: false }])
+		back.send({ t: "ready", ready: true })
+		bob.send({ t: "ready", ready: true })
+		expect((await bob.state(v => v.status === "playing")).hand).toHaveLength(7)
+		// Now it is a real game, so a third person watches.
+		const cat = await client(code, "cat-0009", "Cat")
+		expect(await cat.state()).toMatchObject({ status: "playing", you: null })
+	})
+
 	it("sanitises names, limits chat and keeps history", async () => {
 		const code = await createRoom()
 		const ann = await client(code, "ann-0002", "  <b>\u202e\nAnnabelle  Longname ")

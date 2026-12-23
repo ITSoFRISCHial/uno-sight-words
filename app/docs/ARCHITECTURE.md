@@ -18,7 +18,7 @@ Browser ── static files ──> Workers Static Assets (no Worker code runs)
 
 - 112 cards: two copies of 0-9, Skip, +2, Reverse in four colours, plus 4 Wild and 4 Wild +4.
 - Ten random Dolch Kindergarten words replace 0-9. The mapping stays the same across rematches in a room.
-- 7 cards each. The game starts when every player in the room is ready (a lone player may start, as practice). Joining after the start means watching.
+- 7 cards each. The game starts when every player in the room is ready (a lone player may start, as practice). Joining after the start means watching, except that a new person joining a practice game ends it: both sit in the lobby and ready up for a new game.
 - The discard pile starts empty, so the first player may play anything.
 - A card is playable if it matches the active colour or the top card's word (action cards: type), or is wild.
 - Several cards of the same type can be played together if the first is playable; the last one played ends up on top.

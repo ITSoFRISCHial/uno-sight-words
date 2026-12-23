@@ -8,7 +8,7 @@ import * as engine from "../shared/engine.ts"
 import type {
 	ChatMessage, ClientMessage, ErrorCode, GameEvent, RoomSummary, ServerMessage,
 } from "../shared/types.ts"
-import { MAX_PLAYERS } from "../shared/types.ts"
+import { MAX_PLAYERS, isPractice } from "../shared/types.ts"
 import type { Env } from "./env.ts"
 import { parseMessage } from "./sanitize.ts"
 
@@ -209,7 +209,7 @@ export class Room extends DurableObject<Env> {
 		this.reconcile(data, events)
 		if (playerId) {
 			this.apply(data, engine.setStatus(data.game, playerId, "online", context()), events)
-		} else if (data.game.status !== "playing") {
+		} else if (data.game.status !== "playing" || isPractice(data.game)) {
 			const id = engine.randomId(random, 10)
 			try {
 				this.apply(data, engine.addPlayer(data.game, { id, name, avatar }, context()), events)

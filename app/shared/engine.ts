@@ -4,7 +4,7 @@
  * Rules follow packages/unapy/src/Services/GameService.ts (see docs/ARCHITECTURE.md).
  */
 import {
-	COLORS, HAND_SIZE, MAX_PLAYERS, NUMBER_TYPES, TURN_SECONDS, isWild,
+	COLORS, HAND_SIZE, MAX_PLAYERS, NUMBER_TYPES, TURN_SECONDS, isPractice, isWild,
 	type Card, type CardType, type Color, type Direction, type ErrorCode, type GameEvent,
 	type PlayerStatus, type RoomStatus, type RoomView, type ThrowInfo,
 } from "./types.ts"
@@ -373,14 +373,33 @@ const pass = (draft: Draft, player: Player) => {
 
 /* ---------- operations ---------- */
 
+/** Clears the table and goes back to waiting for everyone to be ready. */
+const stopPractice = (state: GameState) => {
+	state.status = "waiting"
+	state.drawPile = []
+	state.discard = []
+	state.combo = []
+	state.activeColor = null
+	state.turn = 0
+	state.direction = 1
+	state.turnEndsAt = null
+	for (const p of state.players) {
+		p.hand = []
+		p.ready = false
+		if (p.status === "afk") p.status = "online"
+	}
+}
+
+/** A friend arriving ends a practice game, so everyone can start a new one together. */
 export const addPlayer = (
 	state: GameState,
 	who: { id: string; name: string; avatar: string },
 	ctx: Ctx,
 ): Result =>
 	run(state, ctx, ({ state, events }) => {
-		if (state.status === "playing") throw new GameError("not_in_game", "The game has already started.")
 		if (state.players.some(p => p.id === who.id)) return
+		if (isPractice(state)) stopPractice(state)
+		if (state.status === "playing") throw new GameError("not_in_game", "The game has already started.")
 		if (state.players.length >= MAX_PLAYERS) {
 			// A seat held by someone who is gone makes way for someone who is here.
 			const gone = state.players.findIndex(p => p.status === "offline")

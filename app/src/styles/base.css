@@ -173,7 +173,7 @@ body::before {
 .words li { font-family: var(--word); font-weight: 700; font-size: 22px; background: var(--paper); color: var(--ink); border-radius: 10px; padding: 2px 14px; }
 .lobby-action {
 	position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
-	padding: 14px 0 calc(8px + var(--safe-b)); background: linear-gradient(transparent, var(--grape-deep) 22%);
+	padding: 14px 0 calc(8px + var(--safe-b)); background: linear-gradient(transparent, var(--grape-deep) 14px);
 }
 .waiting-friends { font-size: 24px; font-weight: 600; }
 
@@ -252,6 +252,9 @@ body::before {
 @keyframes spin { to { rotate: 360deg; } }
 .notice { position: fixed; z-index: 75; left: 0; right: 0; top: 42%; display: flex; justify-content: center; pointer-events: none; }
 .notice span { background: var(--ink); color: #fff; border: 3px solid var(--sun); border-radius: 20px; padding: 12px 20px; font-size: 20px; font-weight: 600; margin: 0 16px; text-align: center; }
+/* In the lobby the middle of the screen is the players; sit in the gap of the top bar instead. */
+.lobby .notice { top: calc(6px + var(--safe-t)); left: 72px; right: 132px; }
+.lobby .notice span { max-width: 100%; min-width: 0; margin: 0; padding: 6px 10px; font-size: 16px; line-height: 1.2; }
 
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { animation: none !important; transition: none !important; }
