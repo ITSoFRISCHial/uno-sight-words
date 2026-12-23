@@ -16,5 +16,8 @@
 	},
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Lobby"] }],
 	"routes": [{ "pattern": "uno.jeremyfrisch.org", "custom_domain": true }],
+	"ratelimits": [
+		{ "name": "CREATE_LIMIT", "namespace_id": "4310", "simple": { "limit": 10, "period": 60 } }
+	],
 	"observability": { "enabled": true }
 }
