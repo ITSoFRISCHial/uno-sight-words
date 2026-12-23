@@ -399,7 +399,13 @@ export const removePlayer = (state: GameState, playerId: string, ctx: Ctx): Resu
 		if (draft.state.status === "playing") return changeStatus(draft, player, "offline")
 		draft.state.players = draft.state.players.filter(p => p.id !== playerId)
 		draft.events.push({ type: "player_left", playerId })
-		maybeStart(draft)
+		// Somebody else leaving never starts a solo game: a player left alone asks for that themselves.
+		const present = draft.state.players.filter(p => p.status !== "offline")
+		if (present.length > 1) return maybeStart(draft)
+		for (const p of present.filter(p => p.ready)) {
+			p.ready = false
+			draft.events.push({ type: "player_ready", playerId: p.id, ready: false })
+		}
 	})
 
 export const setReady = (state: GameState, playerId: string, ready: boolean, ctx: Ctx): Result =>
@@ -442,6 +448,7 @@ export const draw = (state: GameState, playerId: string, ctx: Ctx): Result =>
 		if (player.status === "afk") changeStatus(draft, player, "online")
 		if (!drawable(draft.state)) return pass(draft, player)
 		giveCards(draft, player, 1, "turn")
+		if (!player.hand.some(c => isPlayable(draft.state, c))) pass(draft, player)
 	})
 
 export const setStatus = (state: GameState, playerId: string, status: PlayerStatus, ctx: Ctx): Result =>
@@ -461,20 +468,19 @@ export const restartTurn = (state: GameState, ctx: Ctx): Result =>
 
 /**
  * The timeout step: play the whole turn for the current player (first playable card,
- * drawing as needed). Terminates because every draw shrinks what can still be drawn.
+ * drawing at most one card if needed.
  */
 export const autoPlay = (state: GameState, ctx: Ctx): Result =>
 	run(state, ctx, draft => {
 		const player = currentPlayer(draft.state)
 		if (!player) return
 		if (player.status === "online") changeStatus(draft, player, "afk")
-		for (;;) {
-			const card = player.hand.find(c => isPlayable(draft.state, c))
-			if (card) {
-				const color = isWild(card) ? COLORS[Math.floor(draft.ctx.rng() * COLORS.length)]! : undefined
-				return playCards(draft, player, [card.id], color, true)
-			}
-			if (!drawable(draft.state)) return pass(draft, player)
+		let card = player.hand.find(c => isPlayable(draft.state, c))
+		if (!card && drawable(draft.state)) {
 			giveCards(draft, player, 1, "turn")
+			card = player.hand.find(c => isPlayable(draft.state, c))
 		}
+		if (!card) return pass(draft, player)
+		const color = isWild(card) ? COLORS[Math.floor(draft.ctx.rng() * COLORS.length)]! : undefined
+		return playCards(draft, player, [card.id], color, true)
 	})

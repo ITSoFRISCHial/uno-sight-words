@@ -95,6 +95,9 @@ export const openLink = (url: string, handlers: LinkHandlers): Link => {
 		if (ws?.readyState === WebSocket.OPEN) ping()
 		else if (ws?.readyState !== WebSocket.CONNECTING) connect()
 	}
+	// Say so at once when the device loses its network, not after a missed ping.
+	const lose = () => drop()
+	addEventListener("offline", lose)
 	document.addEventListener("visibilitychange", wake)
 	addEventListener("online", wake)
 	addEventListener("pageshow", wake)
@@ -109,6 +112,7 @@ export const openLink = (url: string, handlers: LinkHandlers): Link => {
 		close: () => {
 			closed = true
 			stopTimers()
+			removeEventListener("offline", lose)
 			document.removeEventListener("visibilitychange", wake)
 			removeEventListener("online", wake)
 			removeEventListener("pageshow", wake)

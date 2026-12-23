@@ -106,11 +106,22 @@ describe("setup", () => {
 		expect(result.events).toContainEqual({ type: "player_left", playerId: "p2" })
 	})
 
-	it("removes a leaver before the start, which can start the game", () => {
-		let state = engine.setReady(room(2), "p0", true, ctx()).state
-		state = engine.removePlayer(state, "p1", ctx()).state
+	it("removes a leaver before the start, which can start the game for those left", () => {
+		let state = engine.setReady(room(3), "p0", true, ctx()).state
+		state = engine.setReady(state, "p1", true, ctx()).state
+		state = engine.removePlayer(state, "p2", ctx()).state
 		expect(state.status).toBe("playing")
-		expect(state.players).toHaveLength(1)
+		expect(state.players).toHaveLength(2)
+	})
+
+	it("does not start a solo game when the only other player leaves", () => {
+		const state = engine.setReady(room(2), "p0", true, ctx()).state
+		const result = engine.removePlayer(state, "p1", ctx())
+		expect(result.state.status).toBe("waiting")
+		expect(result.state.players).toMatchObject([{ id: "p0", ready: false }])
+		expect(result.events).toContainEqual({ type: "player_ready", playerId: "p0", ready: false })
+		// Practising alone is still one press away.
+		expect(engine.setReady(result.state, "p0", true, ctx()).state.status).toBe("playing")
 	})
 
 	it("never mutates the state passed in", () => {
@@ -252,14 +263,21 @@ describe("action cards", () => {
 })
 
 describe("drawing, the empty pile and winning", () => {
-	it("draws one card at a time without ending the turn", () => {
+	it("ends the turn after drawing an unplayable card", () => {
 		const state = table([[card("1", "blue")], filler()])
 		expect(engine.viewFor(state, "p0", NOW).canDraw).toBe(true)
 		const result = engine.draw(state, "p0", ctx())
 		expect(result.state.players[0]!.hand).toHaveLength(2)
 		expect(result.state.players[0]!.hand[0]!.id).toBe(state.drawPile[0]!.id)
+		expect(current(result.state)).toBe("p1")
+		expect(result.events.filter(e => e.type === "drew")).toHaveLength(1)
+	})
+
+	it("keeps the turn when the drawn card is playable", () => {
+		const state = table([[card("1", "blue")], filler()], { drawPile: [card("7", "red")] })
+		const result = engine.draw(state, "p0", ctx())
 		expect(current(result.state)).toBe("p0")
-		expect(result.state.turnEndsAt).toBe(state.turnEndsAt)
+		expect(engine.viewFor(result.state, "p0", NOW).hand[0]!.playable).toBe(true)
 	})
 
 	it("reshuffles the discard under its top card and resets wild colours", () => {
@@ -334,12 +352,20 @@ describe("status and timers", () => {
 		})
 		const result = engine.autoPlay(state, ctx())
 		expect(result.state.players[0]!.status).toBe("afk")
-		expect(result.events.filter(e => e.type === "drew")).toHaveLength(2)
-		expect(result.events.find(e => e.type === "played")).toMatchObject({ playerId: "p0", auto: true })
+		expect(result.events.filter(e => e.type === "drew")).toHaveLength(1)
+		expect(result.events.find(e => e.type === "played")).toBeUndefined()
+		expect(current(result.state)).toBe("p1")
 		const back = engine.autoPlay(result.state, ctx())
 		expect(current(back.state)).toBe("p0")
 		// p1 had a normal turn; p0, now afk, only gets a second.
 		expect(back.state.turnEndsAt).toBe(NOW + 1000)
+	})
+
+	it("automatically plays a playable drawn card", () => {
+		const state = table([[card("1", "blue")], filler()], { drawPile: [card("7", "red")] })
+		const result = engine.autoPlay(state, ctx())
+		expect(result.events.find(e => e.type === "played")).toMatchObject({ playerId: "p0", auto: true })
+		expect(current(result.state)).toBe("p1")
 	})
 
 	it("uses a one second turn for afk players and restores 30s on back", () => {

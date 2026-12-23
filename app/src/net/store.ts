@@ -68,7 +68,6 @@ const ERROR_TEXT: Partial<Record<ErrorCode, string>> = {
 	not_playable: "That card can't go there",
 	cannot_draw: "You have a card you can play",
 	rate_limited: "Slow down a little",
-	room_full: "This table is full. You can watch",
 }
 
 const onServer = (msg: ServerMessage) => {
@@ -175,6 +174,10 @@ export const connectRoom = (code: string, profile: Profile): (() => void) => {
 
 export const sendReady = (ready: boolean) => {
 	if (send({ t: "ready", ready })) feedback("tap")
+}
+/** Joining again with the same token asks for a seat that has come free. */
+export const takeSeat = (profile: Profile) => {
+	if (send({ t: "join", token: getToken(), name: profile.name, avatar: profile.avatar })) feedback("tap")
 }
 export const sendBack = () => { send({ t: "back" }) }
 export const sendChat = (text: string) => send({ t: "chat", text })

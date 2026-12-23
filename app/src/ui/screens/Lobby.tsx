@@ -1,7 +1,8 @@
 import { useState } from "react"
 import type { RoomView } from "../../../shared/types"
 import { displayWord } from "../../../shared/words"
-import { leaveRoom, sendReady, setChatOpen, useRoom } from "../../net/store"
+import { loadProfile, randomAvatar } from "../../net/identity"
+import { leaveRoom, sendReady, setChatOpen, takeSeat, useRoom } from "../../net/store"
 import { CodeBlocks } from "../bits"
 import { Chat, ChatButton } from "../game/Chat"
 import { Reconnecting, Notice } from "../game/Overlays"
@@ -11,7 +12,9 @@ export const Lobby = ({ view, goHome }: { view: RoomView; goHome: () => void }) 
 	const chatOpen = useRoom(s => s.chatOpen)
 	const [copied, setCopied] = useState<string | null>(null)
 	const me = view.players.find(p => p.id === view.you)
-	const alone = view.players.length < 2
+	const present = view.players.filter(p => p.status !== "offline").length
+	const alone = present < 2
+	const free = view.players.length < view.maxPlayers || present < view.players.length
 	const seats = Math.min(view.maxPlayers, Math.max(4, view.players.length + 1))
 	const waitingFor = view.players.filter(p => !p.ready && p.id !== view.you).map(p => p.name)
 
@@ -76,7 +79,9 @@ export const Lobby = ({ view, goHome }: { view: RoomView; goHome: () => void }) 
 			</section>
 
 			<div className="lobby-action">
-				{!me ? <p className="watching">This table is full. You can watch.</p>
+				{!me ? free ? (
+					<button className="toy toy-huge toy-leaf pulse" onClick={() => takeSeat(loadProfile() ?? { name: "Player", avatar: randomAvatar() })}>Take a seat</button>
+				) : <p className="watching" role="status">This table is full. You can watch.</p>
 					: alone && !me.ready ? (
 						<>
 							<p className="waiting-friends" role="status">Waiting for friends…</p>

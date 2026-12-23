@@ -32,20 +32,31 @@ const SLOTS: Slot[][] = [
 	[],
 	[[50, 0]],
 	[[25, 0], [75, 0]],
-	[["L", 1], [50, 0], ["R", 1]],
-	[["L", 1], [32, 0], [68, 0], ["R", 1]],
-	[["L", 1], [25, 0], [50, 0], [75, 0], ["R", 1]],
+	[[18, 0], [50, 0], [82, 0]],
+	[[13, 0], [37, 0], [63, 0], [87, 0]],
+	[[10, 0], [30, 0], [50, 0], [70, 0], [90, 0]],
 	[["L", 2], ["L", 1], [33, 0], [67, 0], ["R", 1], ["R", 2]],
 	[["L", 2], ["L", 1], [27, 0], [50, 0], [73, 0], ["R", 1], ["R", 2]],
 ]
+/** Short phones have no height for two seats down each side, so more people go across the top. */
+const TIGHT: Record<number, Slot[]> = {
+	6: [["L", 1], [13, 0], [37, 0], [63, 0], [87, 0], ["R", 1]],
+	7: [["L", 1], [10, 0], [30, 0], [50, 0], [70, 0], [90, 0], ["R", 1]],
+}
 const ROW_Y = [0, 94, 184]
 
-export const Seat = ({ view, player, slot, of }: { view: RoomView; player: PublicPlayer; slot: number; of: number }) => {
+export type Spot = { x: number; y: number; width: number; bounds: number }
+
+export const Seat = ({ view, player, slot, of, spot, tight }: {
+	view: RoomView; player: PublicPlayer; slot: number; of: number; spot?: Spot; tight?: boolean
+}) => {
 	const current = view.status === "playing" && view.currentPlayerId === player.id
-	const [x, row] = SLOTS[Math.min(of, 7)][slot] ?? [50, 0]
+	const [x, row] = ((tight && TIGHT[of]) || SLOTS[Math.min(of, 7)])[slot] ?? [50, 0]
 	const away = player.status !== "online"
 	const top = `calc(${ROW_Y[row]}px * var(--seat-k, 1))`
-	const style: CSSProperties = x === "L" ? { left: 2, top } : x === "R" ? { right: 2, top } : { left: `${x}%`, top, translate: "-50% 0" }
+	const style: CSSProperties = spot
+		? { left: Math.max(spot.width / 2 + 2, Math.min(spot.bounds - spot.width / 2 - 2, spot.x)), top: spot.y, width: spot.width, translate: "-50% 0" }
+		: x === "L" ? { left: 2, top } : x === "R" ? { right: 2, top } : { left: `${x}%`, top, translate: "-50% 0" }
 	return (
 		<li
 			data-seat={player.id}

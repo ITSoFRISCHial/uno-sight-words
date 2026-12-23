@@ -7,7 +7,7 @@ import { fly, makeSprite, type Box } from "./flight"
 import type { TableProps } from "./tableContract"
 
 const RATIO = 1.5
-const MIN_W = 58
+const MIN_W = 54
 const MAX_W = 150
 /** Horizontal step in card widths: cards never overlap sideways, so no word is ever covered. */
 const STEP = 1.08
@@ -81,14 +81,15 @@ export const Table2D = ({ view, subscribe, selected, onTapCard, onThrowCard, onD
 	const region = Math.max(200, size.h - insets.top - insets.bottom)
 	const watching = view.you === null
 	// Short landscape screens give up some hand height so the pile stays readable.
-	const share = region >= 320 ? 0.58 : size.w > size.h ? 0.5 : 0.56
+	const share = region >= 320 ? 0.58 : size.w > size.h ? 0.45 : 0.56
 	const l = handLayout(cards.length, size.w, region * share)
 	const handSpace = watching ? 0 : l.height + 30
 	const handTop = size.h - insets.bottom - handSpace
 
 	// The draw pile and discard pile share what is left above the hand.
 	const space = handTop - insets.top
-	const sideRoom = view.players.length > 3 && size.w < 600 ? 150 : 16
+	// Six or more opponents also sit down the two sides of the table.
+	const sideRoom = view.players.length - (view.you ? 1 : 0) > 5 && size.w < 600 ? 150 : 16
 	const pw = Math.round(Math.max(44, Math.min(170, (size.w - sideRoom) / 2.3, (space - 16) / RATIO)))
 	const py = insets.top + Math.max(0, (space - pw * RATIO) / 2)
 	const deck: Box = { x: size.w / 2 - pw * 1.1, y: py, w: pw }
@@ -140,6 +141,19 @@ export const Table2D = ({ view, subscribe, selected, onTapCard, onThrowCard, onD
 			}
 		})
 	}, [subscribe])
+
+	// Which way a long hand can still be scrolled, so there is a big arrow to press.
+	const [more, setMore] = useState({ left: false, right: false })
+	const checkMore = () => {
+		const el = hand.current
+		const next = {
+			left: !!el && l.scroll && el.scrollLeft > 4,
+			right: !!el && l.scroll && el.scrollLeft < el.scrollWidth - el.clientWidth - 4,
+		}
+		setMore(m => (m.left === next.left && m.right === next.right ? m : next))
+	}
+	useLayoutEffect(checkMore)
+	const page = (way: 1 | -1) => hand.current?.scrollBy({ left: way * size.w * 0.7, behavior: reducedMotion ? "auto" : "smooth" })
 
 	// --- drag and flick ---
 	type Press = {
@@ -347,7 +361,7 @@ export const Table2D = ({ view, subscribe, selected, onTapCard, onThrowCard, onD
 			{!watching && (
 				<div
 					ref={hand} className={`hand ${l.scroll ? "scrolls" : ""}`}
-					style={{ top: handTop, height: l.height + 30 }} aria-hidden="true"
+					style={{ top: handTop, height: l.height + 30 }} aria-hidden="true" onScroll={checkMore}
 				>
 					<div className="hand-inner" style={{ width: l.width, height: l.height }}>
 						{cards.map((card, i) => {
@@ -378,6 +392,13 @@ export const Table2D = ({ view, subscribe, selected, onTapCard, onThrowCard, onD
 					</div>
 				</div>
 			)}
+
+			{!watching && (["left", "right"] as const).map(side => more[side] && (
+				<button
+					key={side} className={`more ${side}`} style={{ top: handTop - 40 }} tabIndex={-1} aria-hidden="true"
+					onClick={() => page(side === "left" ? -1 : 1)}
+				>{side === "left" ? "◀" : "▶"}</button>
+			))}
 
 			{flyers.map(f => (
 				<Flyer key={f.id} table={root} from={deck} to={f.to} delay={f.i * 130} still={reducedMotion} done={() => setFlyers(all => all.filter(x => x.id !== f.id))} />

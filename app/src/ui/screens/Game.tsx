@@ -1,6 +1,7 @@
 import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { RoomView } from "../../../shared/types"
 import { cardLabel } from "../../cards/paintCard"
+import { seatScreenPositions } from "../../three/layout"
 import { draw, leaveRoom, playSelected, setChatOpen, subscribe, tapCard, throwCard, useRoom } from "../../net/store"
 import { COLOR_NAME, COLOR_SHAPE, Sheet } from "../bits"
 import { Chat, ChatButton } from "../game/Chat"
@@ -12,24 +13,37 @@ import { Table2D } from "../Table2D"
 import { seatOrder, type TableProps } from "../tableContract"
 
 /** If the 3D table can't load or crashes, keep playing on the flat one. */
-class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+class Fallback extends Component<{ fallback: ReactNode; children: ReactNode; onFail: () => void }, { failed: boolean }> {
 	state = { failed: false }
 	static getDerivedStateFromError() { return { failed: true } }
-	componentDidCatch(error: unknown) { console.error("3D table failed", error) }
+	componentDidCatch(error: unknown) {
+		console.error("3D table failed", error)
+		this.props.onFail()
+	}
 	render() { return this.state.failed ? this.props.fallback : this.props.children }
 }
 
-const useHeight = () => {
-	const [height, setHeight] = useState(0)
+/** Tells the HUD that the 3D table is what is on screen, not its flat stand-in. */
+const Up = ({ set }: { set: (up: boolean) => void }) => {
+	useEffect(() => {
+		set(true)
+		return () => set(false)
+	}, [set])
+	return null
+}
+
+const useSize = () => {
+	const [size, setSize] = useState({ width: 0, height: 0 })
 	const observer = useRef<ResizeObserver | null>(null)
 	const ref = useCallback((el: HTMLElement | null) => {
 		observer.current?.disconnect()
 		if (!el) return
-		observer.current = new ResizeObserver(() => setHeight(el.offsetHeight))
+		const measure = () => setSize({ width: el.offsetWidth, height: el.offsetHeight })
+		observer.current = new ResizeObserver(measure)
 		observer.current.observe(el)
-		setHeight(el.offsetHeight)
+		measure()
 	}, [])
-	return [ref, height] as const
+	return [ref, size] as const
 }
 
 /** Screen-reader and keyboard controls for the cards, which are pictures (or 3D objects) on the table. */
@@ -65,8 +79,10 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 	const short = useMediaQuery("(max-height: 500px) and (orientation: landscape)")
 	const compact = useMediaQuery("(max-height: 640px) and (orientation: portrait)")
 	const roomy = useMediaQuery("(min-width: 700px) and (min-height: 700px)")
-	const [topRef, topHeight] = useHeight()
-	const [dockRef, dockHeight] = useHeight()
+	const [gameRef, game] = useSize()
+	const [topRef, { height: topHeight }] = useSize()
+	const [dockRef, { height: dockHeight }] = useSize()
+	const [threeUp, setThreeUp] = useState(false)
 	const [leaving, setLeaving] = useState(false)
 
 	const playing = view.status === "playing"
@@ -92,7 +108,17 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 	const Three = can3D && (mode === "3d" || (mode === "auto" && !reducedMotion)) ? Table3D : null
 
 	const turnText = !playing ? "Game over" : mine ? "Your turn!" : current ? `${current.name}’s turn` : "Starting…"
-	const seats = others.map((p, i) => <Seat key={p.id} view={view} player={p} slot={i} of={others.length} />)
+	// In 3D each name plate sits under that player's fan of cards.
+	const spots = Three && threeUp && game.width > 0
+		? new Map(seatScreenPositions(view, game.width, game.height, props.insets).map(s => [s.playerId, s]))
+		: null
+	const seats = others.map((p, i) => {
+		const s = spots?.get(p.id)
+		// Above the fan: below it, on a phone, the plate would sit on the draw pile.
+		const height = roomy ? 76 : 56
+		const spot = s && { x: s.x, y: Math.max(topHeight, s.y - s.halfHeight * 0.6 - height), width: Math.max(48, Math.min(96, s.halfWidth * 2)), bounds: game.width }
+		return <Seat key={p.id} view={view} player={p} slot={i} of={others.length} spot={spot} tight={compact} />
+	})
 
 	const leave = () => {
 		leaveRoom()
@@ -100,20 +126,21 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 	}
 
 	return (
-		<main className={`game ${mine ? "my-turn" : ""} ${short ? "short" : ""} ${compact ? "compact" : ""} ${roomy ? "roomy" : ""} ${reducedMotion ? "calm" : ""}`}>
+		<main ref={gameRef} className={`game ${spots ? "three" : "flat"} ${mine ? "my-turn" : ""} ${short ? "short" : ""} ${compact ? "compact" : ""} ${roomy ? "roomy" : ""} ${reducedMotion ? "calm" : ""}`}>
 			{Three ? (
-				<Fallback fallback={flat}>
-					<Suspense fallback={flat}><Three {...props} /></Suspense>
+				<Fallback fallback={flat} onFail={() => setThreeUp(false)}>
+					<Suspense fallback={flat}><Three {...props} /><Up set={setThreeUp} /></Suspense>
 				</Fallback>
 			) : flat}
 
 			<header className="topbar" ref={topRef}>
 				<button className="round" onClick={() => setLeaving(true)} aria-label="Leave the game">🏠</button>
-				{short ? <ul className="players in-bar">{seats}</ul> : <span className="spacer room-code">{view.code}</span>}
+				{short && !spots ? <ul className="players in-bar">{seats}</ul> : <span className="spacer room-code"><span>{view.code}</span></span>}
 				{me && <ChatButton onClick={() => setChatOpen(true)} />}
 				<SettingsButton />
 			</header>
-			{!short && <ul className={`players around ${others.length <= 3 ? "few" : ""}`} style={{ top: topHeight }}>{seats}</ul>}
+			{spots ? <ul className="players plates">{seats}</ul>
+				: !short && <ul className={`players around ${others.length <= 3 ? "few" : ""}`} style={{ top: topHeight }}>{seats}</ul>}
 
 			<footer className="dock" ref={dockRef}>
 				<div className="pills">

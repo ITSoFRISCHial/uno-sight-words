@@ -225,8 +225,8 @@ body::before {
 .sheet > .messages { flex: 1 1 0; min-height: 40px; overflow: auto; display: flex; flex-direction: column; gap: 8px; font-size: 19px; }
 .messages p { background: #ece7fb; border-radius: 16px; padding: 8px 14px; align-self: flex-start; max-width: 85%; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .messages p.mine { align-self: flex-end; background: #ffe9a3; }
-.quick { display: flex; justify-content: space-between; gap: 4px; }
-.quick button { flex: 1; min-height: 48px; min-width: 0; border-radius: 14px; background: #ece7fb; font-size: 26px; }
+.quick { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+.quick button { flex: 1; min-height: 48px; min-width: 48px; border-radius: 14px; background: #ece7fb; font-size: 26px; }
 .chat form { display: flex; gap: 10px; align-items: center; }
 .chat form input { min-width: 0; }
 

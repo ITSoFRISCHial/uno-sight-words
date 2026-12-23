@@ -120,12 +120,13 @@ export const Winner = ({ view, goHome }: { view: RoomView; goHome: () => void })
 			<div className="winner-face" aria-hidden="true"><span className="crown">👑</span>{winner?.avatar ?? "🎉"}</div>
 			<h1>{title}</h1>
 			{!iWon && me && <p>Good game! Play again?</p>}
+			{!me && <p>👀 You are watching</p>}
 			{me && (me.ready ? (
 				<p className="waiting-friends" role="status">
 					Waiting for {view.players.filter(p => !p.ready).map(p => p.name).join(", ") || "the game"}…
 				</p>
 			) : (
-				<button className="toy toy-huge toy-leaf pulse" onClick={() => sendReady(true)}>Play again</button>
+				<button className="toy toy-huge toy-leaf pulse" onClick={() => sendReady(true)}>{view.players.filter(p => p.status !== "offline").length < 2 ? "Practise by myself" : "Play again"}</button>
 			))}
 			<button className="toy toy-paper" onClick={quit}>Go home</button>
 		</div>

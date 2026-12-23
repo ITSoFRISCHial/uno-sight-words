@@ -24,8 +24,8 @@ Browser ── static files ──> Workers Static Assets (no Worker code runs)
 - Several cards of the same type can be played together if the first is playable; the last one played ends up on top.
 - Skip: each one skips one more player. Reverse: an odd number flips direction; an even number gives the same player another turn. With two players a single Reverse passes the turn to the other player.
 - +2/+4 stack. During a combo, only these are playable: any +4; +2 on a +2; +2 on a +4 if it has the active colour. If the next player cannot continue the combo, they draw the whole amount and lose their turn.
-- You may draw only when nothing is playable. You keep drawing until something is playable; drawing does not end the turn.
-- 30 seconds per turn. On timeout the player becomes `afk` and the server plays for them (first playable card, drawing as needed, random colour for wilds), about 1 second per turn until they send `back`.
-- Leaving or disconnecting mid-game marks the player `offline`; their turns are auto-played after the normal timeout. Before the start, leaving removes them.
+- You may draw only when nothing is playable. Draw one card; if it cannot be played, the turn passes. Otherwise play it.
+- 30 seconds per turn. On timeout the player becomes `afk` and the server plays for them (first playable card, drawing at most one if needed, random colour for wilds), about 1 second per turn until they send `back`.
+- Leaving or disconnecting mid-game marks the player `offline`; their turns are auto-played after the normal timeout. Before the start, leaving removes them; if only one player is left, the game does not start by itself (they press "Practise by myself").
 - First to empty their hand wins, and starts the next game. Ready resets; everyone readies up for a rematch.
 - Cards below the top 10 of the discard pile are shuffled back into the draw pile.
