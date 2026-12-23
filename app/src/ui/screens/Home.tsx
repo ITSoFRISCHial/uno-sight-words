@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { CODE_ALPHABET, CODE_LENGTH, type Card } from "../../../shared/types"
 import { playSound } from "../../audio"
 import { createRoom, findRoom, TooMany } from "../../net/api"
@@ -22,6 +22,22 @@ export const Home = ({ go }: { go: (code: string) => void }) => {
 	const [problem, setProblem] = useState<{ where: "name" | "new" | "code"; text: string } | null>(null)
 	const nameRef = useRef<HTMLInputElement>(null)
 	const rooms = useOpenRooms()
+	const joinRef = useRef<HTMLFormElement>(null)
+	const [typing, setTyping] = useState(false)
+
+	// Phone keyboards cover the lower half of the page, so lift the join box to the top while typing.
+	useEffect(() => {
+		if (!typing) return
+		const lift = () => joinRef.current?.scrollIntoView({ block: "start" })
+		lift()
+		// again once the keyboard has finished sliding up and the browser has done its own scrolling
+		const later = setTimeout(lift, 350)
+		window.visualViewport?.addEventListener("resize", lift)
+		return () => {
+			clearTimeout(later)
+			window.visualViewport?.removeEventListener("resize", lift)
+		}
+	}, [typing])
 
 	const change = (p: Profile) => {
 		setProfile(p)
@@ -77,7 +93,7 @@ export const Home = ({ go }: { go: (code: string) => void }) => {
 	const open = rooms?.filter(r => r.status !== "ended")
 
 	return (
-		<main className="page home">
+		<main className="page home" style={typing ? { paddingBottom: "80dvh" } : undefined}>
 			<header className="hero">
 				<div className="hero-cards" aria-hidden="true">
 					{HERO.map(c => <CardImage key={c.id} card={c} width={84} />)}
@@ -101,13 +117,15 @@ export const Home = ({ go }: { go: (code: string) => void }) => {
 					</label>
 					{problem?.where === "new" && <p className="problem" role="alert">{problem.text}</p>}
 
-					<form className="board join" onSubmit={e => { e.preventDefault(); void join(code) }}>
+					<form ref={joinRef} style={{ scrollMarginTop: "calc(12px + var(--safe-t))" }} className="board join" onSubmit={e => { e.preventDefault(); void join(code) }}>
 						<h2><label htmlFor="code">Join with a code</label></h2>
 						<div className="code-entry">
 							<CodeBlocks code={code} />
 							<input
 								id="code" value={code} autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
 								aria-label="Game code, 4 letters" enterKeyHint="go"
+								onFocus={() => setTyping(matchMedia("(pointer: coarse)").matches)}
+								onBlur={() => setTyping(false)}
 								onChange={e => {
 									const next = [...e.target.value.toUpperCase()].filter(ch => CODE_ALPHABET.includes(ch)).join("").slice(0, CODE_LENGTH)
 									setCode(next)
@@ -115,7 +133,8 @@ export const Home = ({ go }: { go: (code: string) => void }) => {
 								}}
 							/>
 						</div>
-						<button className="toy toy-leaf" disabled={busy || code.length < CODE_LENGTH}>Join</button>
+						{/* keeps the keyboard up so the page does not shift under the finger mid-tap */}
+						<button className="toy toy-leaf" onPointerDown={e => e.preventDefault()} disabled={busy || code.length < CODE_LENGTH}>Join</button>
 						{problem?.where === "code" && <p className="problem" role="alert">{problem.text}</p>}
 					</form>
 
