@@ -4,7 +4,7 @@ Update this file with every deploy.
 
 | Phase | State |
 |---|---|
-| 1. Worker, Durable Objects, engine, tests | in progress |
+| 1. Worker, Durable Objects, engine, tests | done, live since 2026-12-23 |
 | 2. New UI with 2D table, deploy to uno.jeremyfrisch.org | in progress |
 | 3. 3D table, first world (Treehouse) | in progress |
 | 4. Sound, haptics, celebrations | not started |
