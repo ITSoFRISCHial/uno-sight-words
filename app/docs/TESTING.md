@@ -59,3 +59,14 @@ Fixed: in landscape the 3D dock is now part of the top bar, so whole cards show;
 - 3D with 8 players on tablets (768 to 1180 wide): a fan slightly overlaps a neighbour's plate, as before.
 - 3D in landscape: event messages cover the colour and turn in the top bar for 1 to 2 seconds, and the room code is not shown.
 - If a phone loses its network without closing the connection, others may see that player as here until their turn times out.
+
+## Production start after inactivity (2026-12-23)
+`node scripts/idle.mjs 25`: a mid-game room on uno.jeremyfrisch.org with nobody connected.
+
+```
+after 25 min idle: page 200 in 318 ms
+rejoined room NVBG in 186 ms; same hand: true; game still playing; same turn: true; seconds on the clock: 30
+second player same hand: true
+
+[exited with code 0]
+```
