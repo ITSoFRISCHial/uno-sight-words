@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D table harness</title>
+<style>
+html,body,#root{margin:0;height:100%;overflow:hidden;font:12px system-ui;touch-action:none}
+#panel{position:absolute;z-index:9;left:4px;top:4px;display:flex;flex-wrap:wrap;gap:3px;max-width:420px}
+#panel button{font:11px system-ui;padding:3px 6px}
+.inset{position:absolute;left:0;right:0;background:rgba(0,0,0,.25);pointer-events:none;z-index:2}
+</style>
+</head>
+<body><div id="root"></div><script type="module" src="./main.tsx"></script></body>
+</html>
