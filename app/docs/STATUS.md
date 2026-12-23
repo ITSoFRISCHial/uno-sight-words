@@ -6,10 +6,10 @@ Update this file with every deploy.
 |---|---|
 | 1. Worker, Durable Objects, engine, tests | done, live since 2026-12-23 |
 | 2. New UI with 2D table, deploy to uno.jeremyfrisch.org | done, live; iPhone drag-trail fix awaiting owner check |
-| 3. 3D table, first world (Treehouse) | in progress |
-| 4. Sound, haptics, celebrations | not started |
-| 5. More worlds (space, underwater, castle) | not started |
-| 6. Multi-client, reconnect, idle-start and device testing | not started |
+| 3. 3D table, first world (Treehouse) | done, live; speed on real phones not measured |
+| 4. Sound, haptics, celebrations | built; not yet listened to on a device |
+| 5. More worlds (space, underwater, castle) | in progress, one agent each |
+| 6. Multi-client, reconnect, idle-start and device testing | in progress |
 
 ## File ownership while agents work in parallel
 - `worker/`, `shared/engine.ts`, `test/`: server agent
@@ -19,7 +19,7 @@ Update this file with every deploy.
 
 ## Next steps (coordinator)
 1. UI agent: done and deployed. QA agent is testing it.
-2. 3D agent finishes: same again, with 3D on by default where supported.
+2. 3D agent: done and deployed.
 3. QA agent: phones, tablets, 2-4 clients, reconnect, start after a long idle period. Results go in `docs/TESTING.md` (not written yet).
 4. One agent per extra world: space, underwater, castle.
 5. Leave the dev server running at http://localhost:4310 for the owner. Don't touch `master` or the old hosting.

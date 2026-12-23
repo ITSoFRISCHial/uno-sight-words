@@ -140,7 +140,7 @@ export const paintCardFace = (c: CanvasRenderingContext2D, card: Card, w: number
 	c.fill()
 
 	if (card.word) {
-		drawCentred(c, label, WORD_FONT, 700, w / 2, h / 2, w * 0.79, ph * 0.6, w * 0.42, p.ink)
+		drawCentred(c, label, WORD_FONT, 700, w / 2, h / 2, w * 0.75, ph * 0.6, w * 0.42, p.ink)
 	} else if (card.type === "buy-2") {
 		drawCentred(c, "+2", UI_FONT, 600, w / 2, h / 2, w * 0.66, ph * 0.62, w * 0.5, p.ink)
 	} else if (card.type === "buy-4") {
