@@ -1,0 +1,64 @@
+import { useEffect, useState, type CSSProperties } from "react"
+import type { PublicPlayer, RoomView } from "../../../shared/types"
+import { useRoom } from "../../net/store"
+
+/** Fraction of the turn left, 0..1; null when no timer runs. */
+const useTimeLeft = (view: RoomView, active: boolean): number | null => {
+	const skew = useRoom(s => s.clockSkew)
+	const [, tick] = useState(0)
+	const running = active && view.status === "playing" && view.turnEndsAt !== null
+	useEffect(() => {
+		if (!running) return
+		const t = setInterval(() => tick(n => n + 1), 250)
+		return () => clearInterval(t)
+	}, [running])
+	if (!running) return null
+	return Math.max(0, Math.min(1, (view.turnEndsAt! - Date.now() - skew) / (view.turnSeconds * 1000)))
+}
+
+export const Face = ({ view, player }: { view: RoomView; player: PublicPlayer }) => {
+	const current = view.status === "playing" && view.currentPlayerId === player.id
+	const left = useTimeLeft(view, current)
+	return (
+		<span className={`face ${left !== null && left < 0.25 ? "hurry" : ""}`} style={{ "--left": left ?? (current ? 1 : 0) } as CSSProperties} aria-hidden="true">
+			<span>{player.avatar}</span>
+		</span>
+	)
+}
+
+/** Where opponents sit on a tall screen, clockwise from your left: [side or % across, row]. */
+type Slot = ["L" | "R" | number, number]
+const SLOTS: Slot[][] = [
+	[],
+	[[50, 0]],
+	[[25, 0], [75, 0]],
+	[["L", 1], [50, 0], ["R", 1]],
+	[["L", 1], [32, 0], [68, 0], ["R", 1]],
+	[["L", 1], [25, 0], [50, 0], [75, 0], ["R", 1]],
+	[["L", 2], ["L", 1], [33, 0], [67, 0], ["R", 1], ["R", 2]],
+	[["L", 2], ["L", 1], [27, 0], [50, 0], [73, 0], ["R", 1], ["R", 2]],
+]
+const ROW_Y = [0, 94, 184]
+
+export const Seat = ({ view, player, slot, of }: { view: RoomView; player: PublicPlayer; slot: number; of: number }) => {
+	const current = view.status === "playing" && view.currentPlayerId === player.id
+	const [x, row] = SLOTS[Math.min(of, 7)][slot] ?? [50, 0]
+	const away = player.status !== "online"
+	const style: CSSProperties = x === "L" ? { left: 2, top: ROW_Y[row] } : x === "R" ? { right: 2, top: ROW_Y[row] }
+		: { left: `${x}%`, top: ROW_Y[row], translate: "-50% 0" }
+	return (
+		<li
+			data-seat={player.id}
+			className={`player ${current ? "current" : ""} ${away ? "away" : ""}`}
+			style={style}
+			aria-label={`${player.name}, ${player.cardCount} cards${current ? ", playing now" : ""}${away ? `, ${player.status === "afk" ? "asleep" : "away"}` : ""}`}
+		>
+			<Face view={view} player={player} />
+			{view.status === "playing" && (
+				<span className={`count ${player.cardCount === 1 ? "one" : ""}`} aria-hidden="true">{player.cardCount}</span>
+			)}
+			<span className="player-name" aria-hidden="true">{player.name}</span>
+			{away && <span className="zzz" aria-hidden="true">{player.status === "afk" ? "💤" : "📡"}</span>}
+		</li>
+	)
+}

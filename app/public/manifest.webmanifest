@@ -1,0 +1,9 @@
+{
+	"name": "UNO Sight Words",
+	"short_name": "Sight UNO",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#241a5c",
+	"theme_color": "#241a5c",
+	"icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
