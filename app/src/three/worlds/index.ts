@@ -3,7 +3,9 @@ import type { World } from "./types"
 
 /** Each world is its own chunk, fetched only when chosen. */
 const LOADERS: Record<string, () => Promise<{ default: World }>> = {
+	castle: () => import("./castle"),
 	treehouse: () => import("./treehouse"),
+	space: () => import("./space"),
 }
 
 const cache = new Map<string, Promise<World>>()
