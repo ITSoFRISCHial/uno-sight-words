@@ -6,9 +6,9 @@
 import { DurableObject } from "cloudflare:workers"
 import * as engine from "../shared/engine.ts"
 import type {
-	ChatMessage, ClientMessage, ErrorCode, GameEvent, RoomSummary, ServerMessage,
+	ChatMessage, ClientMessage, ErrorCode, GameEvent, RoomSummary, ServerMessage, Shower,
 } from "../shared/types.ts"
-import { MAX_PLAYERS, isPractice } from "../shared/types.ts"
+import { MAX_PLAYERS, SHOWER_BURST, SHOWER_PER_SECOND, isPractice } from "../shared/types.ts"
 import type { Env } from "./env.ts"
 import { parseMessage } from "./sanitize.ts"
 
@@ -43,6 +43,7 @@ type Seat = {
 	dead?: boolean
 	msg?: Bucket
 	chat?: Bucket
+	shower?: Bucket
 }
 
 const random = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32
@@ -256,6 +257,8 @@ export class Room extends DurableObject<Env> {
 				break
 			case "chat":
 				return this.chat(data, ws, playerId, message.text)
+			case "shower":
+				return this.shower(data, ws, { from: playerId, to: message.to, emoji: message.emoji })
 			case "leave":
 				this.apply(data, engine.removePlayer(game, playerId, context()), events)
 				for (const socket of this.live()) {
@@ -283,6 +286,17 @@ export class Room extends DurableObject<Env> {
 		const history = [...(await this.chatHistory()), entry].slice(-CHAT_HISTORY)
 		await this.ctx.storage.put("chat", history)
 		for (const socket of this.live()) send(socket, { t: "chat", message: entry })
+	}
+
+	/** Pure decoration: passed on and forgotten. Touches no game state, storage or alarm. */
+	private shower(data: RoomData, ws: WebSocket, shower: Shower) {
+		// The target may have left a moment ago, so this is not an error.
+		if (shower.to === shower.from || !data.game.players.some(p => p.id === shower.to)) return
+		const seat = seatOf(ws)
+		const budget = take(seat.shower, SHOWER_BURST, SHOWER_PER_SECOND)
+		if (!budget) return
+		setSeat(ws, { ...seat, shower: budget })
+		for (const socket of this.live()) if (socket !== ws) send(socket, { t: "shower", ...shower })
 	}
 
 	/* ---------- internals ---------- */

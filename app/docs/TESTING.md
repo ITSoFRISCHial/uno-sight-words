@@ -2,7 +2,7 @@
 
 ## Automated
 
-`npm test` (55 engine and Worker tests), `npx tsc --noEmit`, `npx vite build`: all passed on 2026-12-23.
+`npm test` (59 engine and Worker tests), `npx tsc --noEmit`, `npx vite build`: all passed on 2026-12-26.
 
 ## Browser pass, 2026-12-23
 
@@ -24,6 +24,14 @@ Local dev server, scripted with Playwright 1.66 (Chromium and WebKit, headless, 
 ## Friend joins a practice game, 2026-12-23
 
 agent-browser (Chromium, headless) against the dev server: Home shows "Join" for a practice game; a friend joining by code moves both to the lobby, also with the colour chooser open; both ready deals 7 each; a third person watches; reload keeps practice; notice checked at 390x844, 320x568, 844x390. Not tried on a real device.
+
+## Emoji showers, 2026-12-26
+
+Playwright (Chromium with GPU and WebKit, headless) against the dev server on 4312. Not tried on a real device; the sound was not listened to.
+
+- Two real players, 3D and 2D, 1280x800 and 390x844 (Chromium): fresh device starts on ❤️; tap showers on both screens; 💩 picked, survives a reload, showers on both; Escape and outside tap close the picker; dragging over a player does nothing; a card dragged and released over a player is played; 14 fast taps send 8.
+- Three real players with 3D, 2D and "Less movement" mixed (Chromium, WebKit).
+- Mock with 2, 4 and 8 players at eight sizes from 320x568 to 1280x800: tap targets at least 44px, off the deck and hand, nothing overlapping in the top bar.
 
 ## 3D small-screen and touch pass, 2026-12-23
 

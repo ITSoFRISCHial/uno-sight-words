@@ -1,8 +1,8 @@
 import { create } from "zustand"
 import type {
-	Card, ChatMessage, ClientMessage, Color, ErrorCode, GameEvent, HandCard, RoomView, ServerMessage, ThrowInfo,
+	Card, ChatMessage, ClientMessage, Color, ErrorCode, GameEvent, HandCard, RoomView, ServerMessage, Shower, ShowerEmoji, ThrowInfo,
 } from "../../shared/types"
-import { isPractice, isWild } from "../../shared/types"
+import { isPractice, isWild, SHOWER_BURST, SHOWER_PER_SECOND } from "../../shared/types"
 import { haptic, playSound, type SoundName } from "../audio"
 import { findRoom } from "./api"
 import { getToken, type Profile } from "./identity"
@@ -42,6 +42,12 @@ const listeners = new Set<Listener>()
 export const subscribe = (fn: Listener): (() => void) => {
 	listeners.add(fn)
 	return () => { listeners.delete(fn) }
+}
+
+const showerListeners = new Set<(shower: Shower) => void>()
+export const subscribeShowers = (fn: (shower: Shower) => void): (() => void) => {
+	showerListeners.add(fn)
+	return () => { showerListeners.delete(fn) }
 }
 
 let link: Link | null = null
@@ -111,6 +117,9 @@ const onServer = (msg: ServerMessage) => {
 			useRoom.setState({ chat: [...s.chat, msg.message].slice(-100), unread })
 			break
 		}
+		case "shower":
+			showerListeners.forEach(fn => fn({ from: msg.from, to: msg.to, emoji: msg.emoji }))
+			break
 		case "error":
 			useRoom.setState({ pendingPlay: null, drawing: false })
 			if (msg.code === "room_not_found" || msg.code === "bad_token") {
@@ -185,6 +194,20 @@ export const takeSeat = (profile: Profile) => {
 }
 export const sendBack = () => { send({ t: "back" }) }
 export const sendChat = (text: string) => send({ t: "chat", text })
+
+/** Same limit as the room, so the sender never sees a shower that the others do not. */
+const showers = { left: SHOWER_BURST, at: 0 }
+export const sendShower = (to: string, emoji: ShowerEmoji) => {
+	const from = useRoom.getState().view?.you
+	if (!from) return
+	const now = Date.now()
+	const left = Math.min(SHOWER_BURST, showers.left + ((now - showers.at) / 1000) * SHOWER_PER_SECOND)
+	if (left < 1 || !send({ t: "shower", to, emoji })) return
+	showers.left = left - 1
+	showers.at = now
+	showerListeners.forEach(fn => fn({ from, to, emoji }))
+}
+
 export const leaveRoom = () => { send({ t: "leave" }) }
 export const setChatOpen = (chatOpen: boolean) => useRoom.setState({ chatOpen, unread: 0 })
 

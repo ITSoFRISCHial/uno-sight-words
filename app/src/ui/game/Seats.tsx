@@ -1,6 +1,8 @@
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { PublicPlayer, RoomView } from "../../../shared/types"
-import { useRoom } from "../../net/store"
+import { sendShower, useRoom } from "../../net/store"
+import type { Rect } from "../../three/layout"
+import { useSettings } from "../settings"
 
 /** Fraction of the turn left, 0..1; null when no timer runs. */
 const useTimeLeft = (view: RoomView, active: boolean): number | null => {
@@ -45,17 +47,41 @@ const TIGHT: Record<number, Slot[]> = {
 }
 const ROW_Y = [0, 94, 184]
 
-export type Spot = { x: number; y: number; width: number; bounds: number }
+export type Spot = { x: number; y: number; width: number; bounds: number; tap?: Rect }
 
-export const Seat = ({ view, player, slot, of, spot, tight }: {
-	view: RoomView; player: PublicPlayer; slot: number; of: number; spot?: Spot; tight?: boolean
+/** How far a finger may slide and still count as a tap. */
+const SLOP = 12
+
+/** Covers the player, and in 3D their cards too. */
+const ShowerButton = ({ player, style }: { player: PublicPlayer; style?: CSSProperties }) => {
+	const emoji = useSettings(s => s.emoji)
+	const start = useRef<{ x: number; y: number } | null>(null)
+	return (
+		<button
+			className="shower-tap" style={style} aria-label={`Shower ${player.name} with ${emoji}`}
+			onPointerDown={e => { start.current = { x: e.clientX, y: e.clientY } }}
+			onClick={e => {
+				const from = start.current
+				start.current = null
+				// `detail` is 0 for a key press or a screen reader.
+				if (e.detail > 0 && from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > SLOP) return
+				sendShower(player.id, emoji)
+			}}
+		/>
+	)
+}
+
+export const Seat = ({ view, player, slot, of, spot, tight, canShower }: {
+	view: RoomView; player: PublicPlayer; slot: number; of: number; spot?: Spot; tight?: boolean; canShower: boolean
 }) => {
 	const current = view.status === "playing" && view.currentPlayerId === player.id
 	const [x, row] = ((tight && TIGHT[of]) || SLOTS[Math.min(of, 7)])[slot] ?? [50, 0]
 	const away = player.status !== "online"
 	const top = `calc(${ROW_Y[row]}px * var(--seat-k, 1))`
+	const left = spot ? Math.max(spot.width / 2 + 2, Math.min(spot.bounds - spot.width / 2 - 2, spot.x)) : 0
+	const tap = spot?.tap
 	const style: CSSProperties = spot
-		? { left: Math.max(spot.width / 2 + 2, Math.min(spot.bounds - spot.width / 2 - 2, spot.x)), top: spot.y, width: spot.width, translate: "-50% 0" }
+		? { left, top: spot.y, width: spot.width, translate: "-50% 0" }
 		: x === "L" ? { left: 2, top } : x === "R" ? { right: 2, top } : { left: `${x}%`, top, translate: "-50% 0" }
 	return (
 		<li
@@ -70,6 +96,11 @@ export const Seat = ({ view, player, slot, of, spot, tight }: {
 			)}
 			<span className="player-name" aria-hidden="true">{player.name}</span>
 			{away && <span className="zzz" aria-hidden="true">{player.status === "afk" ? "💤" : "📡"}</span>}
+			{canShower && (
+				<ShowerButton player={player} style={spot && tap && {
+					inset: "auto", left: tap.left - (left - spot.width / 2), top: tap.top - spot.y, width: tap.right - tap.left, height: tap.bottom - tap.top,
+				}} />
+			)}
 		</li>
 	)
 }

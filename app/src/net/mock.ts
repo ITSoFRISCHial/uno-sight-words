@@ -74,6 +74,9 @@ export const openMock = (code: string, handlers: LinkHandlers): Link => {
 			push()
 		} else if (msg.t === "chat") {
 			out({ t: "chat", message: { id: `m${n++}`, playerId: "p0", name: me.name, text: msg.text, at: Date.now() } })
+		} else if (msg.t === "shower") {
+			// Showers you back, to see the receiving side.
+			setTimeout(() => out({ t: "shower", from: msg.to, to: "p0", emoji: msg.emoji }), 1200)
 		}
 	}
 	setTimeout(() => {

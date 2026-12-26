@@ -9,6 +9,7 @@ Browser ── static files ──> Workers Static Assets (no Worker code runs)
 - `shared/types.ts` is the contract. Change it first, then both sides.
 - **Server-authoritative.** The client sends intents (`play`, `draw`, `ready`). The room validates, saves to SQLite, then sends each player their own `RoomView` plus the `GameEvent`s that led to it. Opponents' cards are never sent, only counts.
 - **State vs events.** `RoomView` is the truth. Events only drive animation and sound, so a dropped event or a reconnect never breaks the game.
+- **Emoji showers.** Tapping an opponent sends `shower`. The room checks it against `SHOWER_EMOJIS`, limits it per sender (bucket in the socket attachment) and passes it to the other sockets. It is never stored or replayed and does not touch the game. The sender draws it at once; `src/ui/game/Showers.tsx` draws it above both tables, and the tap targets are buttons in `Seats.tsx`.
 - **Hibernation.** Sockets use the WebSocket Hibernation API. Keep-alive uses `setWebSocketAutoResponse("ping","pong")`. No `setInterval` or `setTimeout` in a Durable Object; the turn timer is an alarm, and the browser counts down locally from `turnEndsAt`.
 - **Nobody connected = nothing runs.** With no sockets, the turn timer pauses and only a cleanup alarm remains.
 - **Identity.** Each browser has a secret token in localStorage. The room maps it to a public player id. Sending `join` again with the same token resumes the seat.

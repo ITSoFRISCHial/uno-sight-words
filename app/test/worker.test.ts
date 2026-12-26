@@ -7,6 +7,7 @@ import { env as rawEnv } from "cloudflare:workers"
 import { afterEach, describe, expect, it } from "vitest"
 import type { GameState } from "../shared/engine.ts"
 import type { ClientMessage, LobbyMessage, RoomView, ServerMessage } from "../shared/types.ts"
+import { SHOWER_BURST, SHOWER_EMOJIS } from "../shared/types.ts"
 import type { Env } from "../worker/env.ts"
 
 const env = rawEnv as unknown as Env
@@ -365,5 +366,74 @@ describe("lobby and cleanup", () => {
 		expect((await SELF.fetch(`${ORIGIN}/api/rooms/${code}`)).status).toBe(404)
 		expect(await stored(code)).toBeUndefined()
 		expect((await listDurableObjectIds(env.ROOM)).length).toBeGreaterThan(0)
+	})
+})
+
+describe("emoji showers", () => {
+	const [HEART] = SHOWER_EMOJIS
+	type Client = Awaited<ReturnType<typeof client>>
+	const showers = (c: Client) => c.inbox.filter(m => m.t === "shower")
+	/** Everything a client sent before this has been handled once the chat message is back. */
+	const settled = async (c: Client, text: string) => {
+		c.send({ t: "chat", text })
+		await until(() => c.inbox.some(m => m.t === "chat" && m.message.text === text))
+	}
+
+	it("start with the red heart, variation selector included", () => {
+		expect([...HEART].map(c => c.codePointAt(0))).toEqual([0x2764, 0xfe0f])
+		expect(SHOWER_EMOJIS).toContain("🎉")
+		expect(SHOWER_EMOJIS).toContain("💩")
+	})
+
+	it("reach everyone else, out of turn too, and change nothing", async () => {
+		const { code, ann, bob } = await startGame()
+		const watcher = await client(code, "cat-0001", "Cat")
+		const a = (await ann.state()).you!, b = (await bob.state()).you!
+		const facts = async () => [await stored(code), await alarmAt(code), ann.views().length, bob.views().length]
+		const before = structuredClone(await facts())
+		bob.send({ t: "shower", to: a, emoji: HEART })
+		bob.send({ t: "shower", to: a, emoji: "💩" })
+		await until(() => showers(ann).length === 2 && showers(watcher).length === 2)
+		expect(showers(ann)).toEqual([HEART, "💩"].map(emoji => ({ t: "shower", from: b, to: a, emoji })))
+		expect(showers(watcher)).toEqual(showers(ann))
+		await settled(bob, "done")
+		expect(showers(bob)).toEqual([])
+		expect(await facts()).toEqual(before)
+
+		// Not replayed to somebody who comes back.
+		const again = await client(code, "ann-0001", "Ann")
+		await settled(again, "back")
+		expect(showers(again)).toEqual([])
+	})
+
+	it("need a listed emoji, another seated player as target and a seated sender", async () => {
+		const { code, ann, bob } = await startGame()
+		const watcher = await client(code, "cat-0001", "Cat")
+		const a = (await ann.state()).you!, b = (await bob.state()).you!
+		ann.send({ t: "shower", to: a, emoji: "🎉" })
+		ann.send({ t: "shower", to: "nobody", emoji: "🎉" })
+		await settled(ann, "one")
+		expect(ann.inbox.some(m => m.t === "error")).toBe(false)
+		// The bare heart without its selector is not on the list either.
+		const bad = [{ to: b, emoji: "💣" }, { to: b, emoji: "\u2764" }, { to: b }, { to: 7, emoji: "🎉" }, { emoji: "🎉" }]
+		for (const fields of bad) ann.send(JSON.stringify({ t: "shower", ...fields }))
+		await settled(ann, "two")
+		expect(ann.inbox.filter(m => m.t === "error" && m.code === "bad_message")).toHaveLength(bad.length)
+		watcher.send({ t: "shower", to: b, emoji: "🎉" })
+		expect(await watcher.error()).toBe("not_in_game")
+		expect([...showers(ann), ...showers(bob), ...showers(watcher)]).toEqual([])
+	})
+
+	it("are limited per sender, silently", async () => {
+		const { ann, bob } = await startGame()
+		const a = (await ann.state()).you!, b = (await bob.state()).you!
+		for (let i = 0; i < 20; i++) ann.send({ t: "shower", to: b, emoji: "⭐" })
+		await settled(ann, "done")
+		await until(() => bob.inbox.some(m => m.t === "chat"))
+		expect(showers(bob).length).toBeGreaterThanOrEqual(SHOWER_BURST)
+		expect(showers(bob).length).toBeLessThan(SHOWER_BURST + 4)
+		expect(ann.inbox.some(m => m.t === "error")).toBe(false)
+		bob.send({ t: "shower", to: a, emoji: "⭐" })
+		await until(() => showers(ann).length === 1)
 	})
 })

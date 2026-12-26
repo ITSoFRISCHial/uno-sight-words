@@ -1,13 +1,14 @@
 import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { RoomView } from "../../../shared/types"
 import { cardLabel } from "../../cards/paintCard"
-import { fansFit, seatScreenPositions } from "../../three/layout"
+import { fansFit, seatScreenPositions, tapAreas, type Rect } from "../../three/layout"
 import { draw, leaveRoom, playSelected, setChatOpen, subscribe, tapCard, throwCard, useRoom } from "../../net/store"
 import { COLOR_NAME, COLOR_SHAPE, Sheet } from "../bits"
 import { Chat, ChatButton } from "../game/Chat"
 import { Afk, Banners, ColorChooser, Notice, Reconnecting, Winner } from "../game/Overlays"
-import { Face, Seat } from "../game/Seats"
+import { Face, Seat, type Spot } from "../game/Seats"
 import { SettingsButton } from "../game/Settings"
+import { EmojiButton, Showers } from "../game/Showers"
 import { Table3D, can3D, useMediaQuery, useReducedMotion, useSettings } from "../settings"
 import { Table2D } from "../Table2D"
 import { seatOrder, type TableProps } from "../tableContract"
@@ -120,13 +121,28 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 	const spots = Three && threeUp && game.width > 0
 		? new Map(seatScreenPositions(view, game.width, game.height, insets3D).map(s => [s.playerId, s]))
 		: null
-	const seats = others.map((p, i) => {
+	const plates = others.map((p): Spot | undefined => {
 		const s = spots?.get(p.id)
 		// Above the fan: below it, on a phone, the plate would sit on the draw pile.
 		const height = roomy ? 76 : 56
-		const spot = s && (s.plate ? { ...s.plate, bounds: game.width } : { x: s.x, y: Math.max(topHeight, s.y - s.halfHeight * 0.6 - height), width: Math.max(48, Math.min(96, s.halfWidth * 2)), bounds: game.width })
-		return <Seat key={p.id} view={view} player={p} slot={i} of={others.length} spot={spot} tight={compact} />
+		return s && (s.plate ? { ...s.plate, bounds: game.width } : { x: s.x, y: Math.max(topHeight, s.y - s.halfHeight * 0.6 - height), width: Math.max(48, Math.min(96, s.halfWidth * 2)), bounds: game.width })
 	})
+	if (spots && me) {
+		// A player's plate and fan of cards are one tap target.
+		const height = (roomy ? 76 : 56) + 4
+		const areas = others.map((p, i): Rect => {
+			const at = plates[i]!, s = spots.get(p.id)!
+			const half = Math.max(at.width / 2, fans ? s.halfWidth : 0, 24)
+			return {
+				left: Math.max(0, at.x - half), right: Math.min(game.width, at.x + half),
+				top: at.y - 4, bottom: Math.max(at.y - 4 + height, fans ? s.y + s.halfHeight : 0),
+			}
+		})
+		tapAreas(areas, height, view, game.width, game.height, insets3D).forEach((tap, i) => { plates[i]!.tap = tap })
+	}
+	const seats = others.map((p, i) => (
+		<Seat key={p.id} view={view} player={p} slot={i} of={others.length} spot={plates[i]} tight={compact} canShower={!!me} />
+	))
 
 	const leave = () => {
 		leaveRoom()
@@ -144,6 +160,7 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 			<header className="topbar" ref={topRef}>
 				<button className="round" onClick={() => setLeaving(true)} aria-label="Leave the game">🏠</button>
 				{short && !spots ? <ul className="players in-bar">{seats}</ul> : short ? <span className="spacer" /> : <span className="spacer room-code"><span>{view.code}</span></span>}
+				{me && <EmojiButton />}
 				{me && <ChatButton onClick={() => setChatOpen(true)} />}
 				<SettingsButton />
 			</header>
@@ -160,7 +177,7 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 							<span className="arrow" aria-hidden="true">{view.direction === 1 ? "↻" : "↺"}</span><span className="way"> {view.direction === 1 ? "This way" : "Other way"}</span>
 						</span>
 					)}
-					{view.pendingDraw > 0 && <span className="pill combo">+{view.pendingDraw} cards</span>}
+					{view.pendingDraw > 0 && <span className="pill combo">+{view.pendingDraw}<span className="way"> cards</span></span>}
 					{!me && <span className="pill">👀 You are watching</span>}
 				</div>
 				<div className="action-row">
@@ -178,6 +195,7 @@ export const Game = ({ view, goHome }: { view: RoomView; goHome: () => void }) =
 			</footer>
 
 			<div className="safe-size" ref={safeRef} aria-hidden="true" />
+			<Showers view={view} calm={reducedMotion} noteBottom={spots && short ? safe.height : dockHeight} />
 			<HiddenControls view={view} />
 			<div className="sr-only" aria-live="polite">{turnText}</div>
 			<Banners />

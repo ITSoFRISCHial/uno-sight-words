@@ -4,7 +4,7 @@
  */
 export type SoundName =
 	| "deal" | "draw" | "flip" | "throw" | "land" | "shuffle" | "skip" | "reverse"
-	| "plus" | "wild" | "uno" | "win" | "turn" | "tap" | "join" | "error"
+	| "plus" | "wild" | "uno" | "win" | "turn" | "tap" | "join" | "error" | "shower"
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
@@ -91,6 +91,8 @@ const SOUNDS: Record<SoundName, () => void> = {
 		for (const f of [523, 659, 784, 1047]) tone(f, 0.82, 1.3, { wave: "sine", volume: 0.16 })
 	},
 	join: () => notes([440, 660], 0.09, 0.2, { wave: "sine", volume: 0.26 }),
+	/** Quiet, because it can come many times in a row. */
+	shower: () => notes([1047, 1319, 1568], 0.05, 0.16, { wave: "sine", volume: 0.08 }),
 	/** Soft on purpose: a wrong tap should not feel like a punishment. */
 	error: () => notes([260, 220], 0.09, 0.13, { wave: "sine", volume: 0.24 }),
 }
@@ -101,7 +103,7 @@ export const playSound = (name: SoundName): void => {
 }
 
 const VIBRATION: Partial<Record<SoundName, number | number[]>> = {
-	tap: 8, throw: 12, land: 22, draw: 10, turn: [18, 50, 18], skip: [30, 40, 30],
+	tap: 8, shower: 8, throw: 12, land: 22, draw: 10, turn: [18, 50, 18], skip: [30, 40, 30],
 	plus: [20, 30, 20, 30, 20], wild: 30, uno: [25, 40, 60], win: [40, 60, 40, 60, 120], error: 15,
 }
 

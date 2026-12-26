@@ -227,6 +227,39 @@ export const opponentsOf = (view: RoomView): RoomView["players"] => {
 	return view.you && order[0]?.id === view.you ? order.slice(1) : order
 }
 
+export type Rect = { left: number; top: number; right: number; bottom: number }
+
+/** Moves the side of `r` that overlaps `other` least, by half the overlap. */
+const giveWay = (r: Rect, other: Rect): void => {
+	const cuts = [other.right - r.left, r.right - other.left, other.bottom - r.top, r.bottom - other.top]
+	const least = Math.min(...cuts)
+	if (least <= 0) return
+	const side = cuts.indexOf(least), by = least / 2
+	if (side === 0) r.left += by
+	else if (side === 1) r.right -= by
+	else if (side === 2) r.top += by
+	else r.bottom -= by
+}
+
+/** Turns areas that may overlap into tap targets: off the draw pile, and overlaps between neighbours shared out. */
+export const tapAreas = (areas: Rect[], plateHeight: number, view: RoomView, width: number, height: number, insets: Insets): Rect[] => {
+	const { framing } = computeLayout(width, height, insets, view.hand.length, opponentsOf(view).length)
+	const at = project(framing, DECK_X, 0.1, 0), px = framing.focal / at.depth
+	// Same reach as `overDeck` in stage.ts.
+	const deck = { left: at.x - px * 0.62 - 8, right: at.x + px * 0.62 + 8, top: at.y - px * 0.72 - 10, bottom: at.y + px * 0.72 + 10 }
+	const out = areas.map(a => ({ ...a }))
+	for (const [i, a] of out.entries()) {
+		// The deck keeps its own taps; only the name plate, which is drawn over everything, may reach into it.
+		if (a.left < deck.right && a.right > deck.left && a.top < deck.bottom) a.bottom = Math.min(a.bottom, Math.max(deck.top, a.top + plateHeight))
+		for (const b of out.slice(i + 1)) {
+			const was = { ...a }
+			giveWay(a, b)
+			giveWay(b, was)
+		}
+	}
+	return out
+}
+
 export type SeatScreen = {
 	playerId: string
 	/** Centre of the fan of cards, CSS pixels relative to the canvas. */

@@ -1,5 +1,5 @@
 import {
-	AVATARS, COLORS, MAX_CHAT_LENGTH, MAX_NAME_LENGTH,
+	AVATARS, COLORS, MAX_CHAT_LENGTH, MAX_NAME_LENGTH, isShowerEmoji,
 	type ClientMessage, type Color, type ThrowInfo,
 } from "../shared/types.ts"
 
@@ -52,6 +52,9 @@ export const parseMessage = (raw: string): ClientMessage | null => {
 		}
 		case "chat":
 			return typeof m.text === "string" ? { t: "chat", text: cleanChat(m.text) } : null
+		case "shower":
+			if (typeof m.to !== "string" || m.to.length > 32 || !isShowerEmoji(m.emoji)) return null
+			return { t: "shower", to: m.to, emoji: m.emoji }
 		case "draw":
 		case "back":
 		case "leave":

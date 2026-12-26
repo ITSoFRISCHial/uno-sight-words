@@ -92,6 +92,9 @@ export type ThrowInfo = { vx: number; vy: number; spin: number }
 
 export type ChatMessage = { id: string; playerId: string; name: string; text: string; at: number }
 
+/** Somebody tapped a player at the table: emojis rain over that player. Never stored or replayed. */
+export type Shower = { from: string; to: string; emoji: ShowerEmoji }
+
 export type ErrorCode =
 	| "room_not_found" | "room_full" | "bad_token" | "bad_message" | "not_your_turn"
 	| "not_playable" | "cannot_draw" | "not_in_game" | "rate_limited"
@@ -106,6 +109,8 @@ export type ClientMessage =
 	/** Clears afk ("I'm here!"). */
 	| { t: "back" }
 	| { t: "chat"; text: string }
+	/** `to` is the public id of another seated player. */
+	| { t: "shower"; to: string; emoji: ShowerEmoji }
 	| { t: "leave" }
 
 /** Room -> browser. The literal strings "ping"/"pong" are used for keep-alive without waking the object. */
@@ -114,6 +119,8 @@ export type ServerMessage =
 	/** Full history, sent once after join. */
 	| { t: "chat_history"; messages: ChatMessage[] }
 	| { t: "chat"; message: ChatMessage }
+	/** Sent to everyone but the sender, who has already seen it. */
+	| ({ t: "shower" } & Shower)
 	| { t: "error"; code: ErrorCode; message: string }
 
 /** Lobby */
@@ -147,6 +154,15 @@ export const MAX_CHAT_LENGTH = 200
 export const CODE_ALPHABET = "BCDFGHJKMNPQRTVWXY"
 export const CODE_LENGTH = 4
 export const AVATARS = ["🦊", "🐼", "🦁", "🐸", "🐵", "🦄", "🐯", "🐙", "🐧", "🐰", "🐲", "🦉"] as const
+/** The red heart needs its variation selector (U+FE0F), which is easy to lose when editing, so it is spelled out. */
+const HEART = "\u2764\uFE0F"
+/** What players can shower each other with. The first is the default. */
+export const SHOWER_EMOJIS = [HEART, "🎉", "😂", "👏", "⭐", "🌈", "🎈", "🌸", "🦋", "🍕", "🍦", "💩"] as const
+export type ShowerEmoji = (typeof SHOWER_EMOJIS)[number]
+export const isShowerEmoji = (value: unknown): value is ShowerEmoji => (SHOWER_EMOJIS as readonly unknown[]).includes(value)
+/** Per sender: this many at once, then this many per second. The room drops the rest. */
+export const SHOWER_BURST = 8
+export const SHOWER_PER_SECOND = 4
 
 /** One person playing alone. Dealing drops absent players, so a real game always has two or more seats. */
 export const isPractice = (room: { status: RoomStatus; players: readonly unknown[] }): boolean =>

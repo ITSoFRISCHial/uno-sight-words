@@ -1,5 +1,6 @@
 import { lazy, useEffect, useState, type ComponentType } from "react"
 import { create } from "zustand"
+import { isShowerEmoji, SHOWER_EMOJIS, type ShowerEmoji } from "../../shared/types"
 import { setHapticsEnabled, setSoundEnabled } from "../audio"
 import type { TableProps } from "./tableContract"
 
@@ -10,6 +11,8 @@ export type Settings = {
 	haptics: boolean
 	/** null follows the device's reduced-motion preference. */
 	calm: boolean | null
+	/** What a tap on another player showers them with. */
+	emoji: ShowerEmoji
 }
 
 export type WorldMeta = { id: string; name: string; emoji: string }
@@ -34,9 +37,10 @@ const hasWebGL2 = (() => {
 export const can3D = hasWebGL2 && Table3D !== null
 
 const load = (): Settings => {
-	const defaults: Settings = { mode: "auto", world: WORLDS[0]?.id ?? "treehouse", sound: true, haptics: true, calm: null }
+	const defaults: Settings = { mode: "auto", world: WORLDS[0]?.id ?? "treehouse", sound: true, haptics: true, calm: null, emoji: SHOWER_EMOJIS[0] }
 	try {
-		return { ...defaults, ...(JSON.parse(localStorage.getItem("uno.settings") ?? "{}") as Partial<Settings>) }
+		const saved = { ...defaults, ...(JSON.parse(localStorage.getItem("uno.settings") ?? "{}") as Partial<Settings>) }
+		return isShowerEmoji(saved.emoji) ? saved : { ...saved, emoji: defaults.emoji }
 	} catch {
 		return defaults
 	}

@@ -62,6 +62,33 @@
 .my-turn .turn-text { color: var(--sun); }
 .hint { font-size: 15px; }
 
+/* Tap a player to shower them; see src/ui/game/Showers.tsx. */
+.shower-tap { position: absolute; z-index: 3; inset: -4px -3px; min-width: 44px; min-height: 44px; border-radius: 18px; pointer-events: auto; touch-action: none; }
+.shower-tap:focus-visible { outline-offset: -3px; }
+.showers { position: absolute; z-index: 15; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.shower-note { position: absolute; z-index: 16; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+.shower-note span {
+	margin: 0 16px; background: var(--ink); color: #fff; border: 3px solid var(--sun); border-radius: 20px; padding: 4px 14px;
+	font-size: 18px; font-weight: 600; text-align: center;
+}
+.emoji-veil { position: fixed; inset: 0; z-index: 60; touch-action: none; }
+.emoji-picker {
+	position: absolute; top: calc(64px + var(--safe-t)); right: calc(8px + var(--safe-r)); width: min(350px, calc(100vw - 16px)); padding: 10px;
+	background: var(--paper); color: var(--ink); border-radius: 24px; box-shadow: 0 6px 0 var(--paper-edge), 0 14px 28px rgb(10 5 40 / .45);
+	animation: rise .16s ease-out;
+}
+.emoji-picker:focus { outline: none; }
+.emoji-picker p { text-align: center; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.emoji-choices { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px; }
+.emoji-choices button { height: 48px; border-radius: 14px; background: #ece7fb; font-size: 28px; line-height: 1; }
+.emoji-choices button[aria-checked="true"] { background: var(--sun); box-shadow: inset 0 0 0 3px var(--ink); }
+/* Four round buttons and the room code on the narrowest phones. */
+@media (max-width: 359px) {
+	.topbar { gap: 6px; }
+	.room-code { font-size: 14px; letter-spacing: .08em; }
+	.room-code > span { padding-inline: 7px; }
+}
+
 /* Short landscape phones: one row, everything compact. */
 .game.short .topbar { padding-top: calc(4px + var(--safe-t)); padding-bottom: 2px; }
 .short .face { width: 42px; height: 42px; }
@@ -76,10 +103,11 @@
 
 /* With the 3D table the dock moves into the top bar, so whole cards fit under the pile. */
 .three.short .dock {
-	top: 0; bottom: auto; left: calc(64px + var(--safe-l)); right: calc(124px + var(--safe-r)); width: fit-content; max-width: calc(100% - 188px - var(--safe-l) - var(--safe-r));
+	top: 0; bottom: auto; left: calc(64px + var(--safe-l)); right: calc(176px + var(--safe-r)); width: fit-content; max-width: calc(100% - 240px - var(--safe-l) - var(--safe-r));
 	margin-inline: auto; flex-wrap: nowrap; gap: 10px; min-height: calc(54px + var(--safe-t)); padding: var(--safe-t) 12px 0; border-radius: 0 0 20px 20px; box-shadow: 0 3px 10px rgb(0 0 0 / .35);
 }
 .three.short.my-turn .dock { box-shadow: 0 4px 0 var(--sun); }
+.three.short .topbar { gap: 6px; }
 .three.short .pills { flex-wrap: nowrap; flex: none; }
 .three.short .pill { white-space: nowrap; padding-inline: 10px; }
 .three.short .action-row { min-height: 0; gap: 8px; }
