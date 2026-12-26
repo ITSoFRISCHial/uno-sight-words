@@ -352,6 +352,7 @@ export const Table2D = ({ view, subscribe, selected, onTapCard, onThrowCard, onD
 				{pileCards.length === 0 && <span className="pile-empty">Play here</span>}
 				{pileCards.map((c, i) => (
 					<PileCard
+						goldBorder={view.goldBorder}
 						key={c.id} card={c} width={pw} top={i === pileCards.length - 1} still={reducedMotion}
 						from={() => origins.current.get(c.id)} to={pile}
 					/>
@@ -384,7 +385,7 @@ export const Table2D = ({ view, subscribe, selected, onTapCard, onThrowCard, onD
 										else onTapCard(card.id)
 									}}
 								>
-									<span className="card-face"><CardImage card={card} width={l.w} /></span>
+									<span className="card-face"><CardImage card={card} width={l.w} goldBorder={view.goldBorder} /></span>
 									{order >= 0 && <span className="order">{order + 1}</span>}
 								</button>
 							)
@@ -407,8 +408,8 @@ export const Table2D = ({ view, subscribe, selected, onTapCard, onThrowCard, onD
 	)
 }
 
-const PileCard = ({ card, width, top, still, from, to }: {
-	card: Card; width: number; top: boolean; still: boolean; from: () => Box | undefined; to: Box
+const PileCard = ({ card, width, goldBorder, top, still, from, to }: {
+	card: Card; width: number; goldBorder: boolean; top: boolean; still: boolean; from: () => Box | undefined; to: Box
 }) => {
 	const ref = useRef<HTMLSpanElement>(null)
 	const angle = tilt(card.id)
@@ -429,7 +430,7 @@ const PileCard = ({ card, width, top, still, from, to }: {
 	}, []) // eslint-disable-line react-hooks/exhaustive-deps
 	return (
 		<span ref={ref} className={`pile-card ${top ? "top" : ""}`} style={{ transform: `rotate(${angle}deg)` }}>
-			<CardImage card={card} width={width} />
+			<CardImage card={card} width={width} goldBorder={goldBorder} />
 		</span>
 	)
 }

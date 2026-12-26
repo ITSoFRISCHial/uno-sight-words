@@ -369,6 +369,37 @@ describe("lobby and cleanup", () => {
 	})
 })
 
+describe("gold border", () => {
+	it("is on by default, and anyone can switch it for everyone, out of turn and while watching", async () => {
+		const { code, ann, bob } = await startGame()
+		const watcher = await client(code, "cat-0001", "Cat")
+		const all = [ann, bob, watcher]
+		for (const c of all) expect((await c.state()).goldBorder).toBe(true)
+		const { hand, currentPlayerId, turnEndsAt } = await ann.state()
+
+		const waiting = currentPlayerId === (await ann.state()).you ? bob : ann
+		waiting.send({ t: "gold_border", on: false })
+		for (const c of all) await c.state(v => !v.goldBorder)
+		expect(await ann.state()).toMatchObject({ hand, currentPlayerId, turnEndsAt })
+
+		watcher.send({ t: "gold_border", on: true })
+		for (const c of all) await c.state(v => v.goldBorder)
+
+		bob.send({ t: "gold_border", on: false })
+		await bob.state(v => !v.goldBorder)
+		const late = await client(code, "dan-0001", "Dan")
+		expect((await late.state()).goldBorder).toBe(false)
+	})
+
+	it("is on in rooms stored before the setting existed, and rejects anything but true or false", async () => {
+		const { code, ann } = await startGame()
+		expect((await stored(code))!.game).not.toHaveProperty("goldBorder")
+		ann.send('{"t":"gold_border","on":"no"}')
+		expect(await ann.error()).toBe("bad_message")
+		expect((await ann.state()).goldBorder).toBe(true)
+	})
+})
+
 describe("emoji showers", () => {
 	const [HEART] = SHOWER_EMOJIS
 	type Client = Awaited<ReturnType<typeof client>>

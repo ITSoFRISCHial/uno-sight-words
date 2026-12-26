@@ -208,6 +208,11 @@ export const sendShower = (to: string, emoji: ShowerEmoji) => {
 	showerListeners.forEach(fn => fn({ from, to, emoji }))
 }
 
+/** Changes the cards for everybody in the room. */
+export const sendGoldBorder = (on: boolean) => {
+	if (!send({ t: "gold_border", on })) notify("Reconnecting. Try again in a moment")
+}
+
 export const leaveRoom = () => { send({ t: "leave" }) }
 export const setChatOpen = (chatOpen: boolean) => useRoom.setState({ chatOpen, unread: 0 })
 

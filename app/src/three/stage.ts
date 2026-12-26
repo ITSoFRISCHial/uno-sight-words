@@ -3,7 +3,7 @@ import type { Card, Color as GameColor, GameEvent, RoomView, ThrowInfo } from ".
 import { haptic, playSound, type SoundName } from "../audio"
 import { CARD_COLORS } from "../cards/paintCard"
 import type { TableProps } from "../ui/tableContract"
-import { CARD_T, createCardGeometry, createCardMaterial, faceKey, FaceCache, type CardLight, type SharedUniforms, SoftQuads } from "./cardGraphics"
+import { CARD_T, createCardGeometry, createCardMaterial, FaceCache, type CardLight, type SharedUniforms, SoftQuads } from "./cardGraphics"
 import { createDirectionRing, createShockRing, createSkipSign, createSweep, disposeGroup, Particles } from "./effects"
 import {
 	CARD_H, computeLayout, DECK_X, type Framing, type HandSlot, opponentsOf, PILE_X, PITCH, project, SEAT_LIFT, type TableLayout,
@@ -178,6 +178,10 @@ export class Stage {
 		const resized = w !== this.size.w || h !== this.size.h
 			|| old?.insets.top !== props.insets.top || old?.insets.bottom !== props.insets.bottom || old?.insets.side !== props.insets.side
 		this.size = { w, h }
+		if (this.cache.goldBorder !== props.view.goldBorder) {
+			this.cache.goldBorder = props.view.goldBorder
+			for (const o of this.objs.values()) if (o.card) this.show(o, o.card)
+		}
 		if (first || props.view.code !== this.view.code || props.view.you !== this.view.you) {
 			this.pending = props.pendingPlay
 			this.reset(props.view)
@@ -486,7 +490,7 @@ export class Stage {
 	}
 
 	private show(o: Obj, card: Card): void {
-		const key = faceKey(card)
+		const key = this.cache.key(card)
 		o.card = card
 		if (o.key === key) return
 		const tex: Texture = this.cache.acquire(card)

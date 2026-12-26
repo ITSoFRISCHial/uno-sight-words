@@ -30,7 +30,7 @@ export const openMock = (code: string, handlers: LinkHandlers): Link => {
 		hand: [], canDraw: false, currentPlayerId: state === "other" ? "p1" : "p0", direction: 1,
 		discard: [], drawCount: 80, activeColor: "red", pendingDraw: state === "combo" ? 4 : 0,
 		turnEndsAt: Date.now() + 30_000, turnSeconds: 30, serverNow: Date.now(),
-		winnerId: state === "ended" ? "p0" : null, words: [...SIGHT_WORDS.slice(0, 10)],
+		winnerId: state === "ended" ? "p0" : null, words: [...SIGHT_WORDS.slice(0, 10)], goldBorder: true,
 	}
 	view.hand = state === "watch" ? [] : Array.from({ length: nHand }, (_, i) => {
 		const c = card(i)
@@ -71,6 +71,9 @@ export const openMock = (code: string, handlers: LinkHandlers): Link => {
 			push([{ type: "drew", playerId: "p0", count: 1, cards: [c], reason: "turn" }])
 		} else if (msg.t === "back") {
 			me.status = "online"
+			push()
+		} else if (msg.t === "gold_border") {
+			view.goldBorder = msg.on
 			push()
 		} else if (msg.t === "chat") {
 			out({ t: "chat", message: { id: `m${n++}`, playerId: "p0", name: me.name, text: msg.text, at: Date.now() } })

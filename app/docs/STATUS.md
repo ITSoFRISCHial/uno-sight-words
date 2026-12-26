@@ -11,6 +11,7 @@ Update this file with every deploy.
 | 3D table; Treehouse, Outer Space and Magic Castle | done |
 | A friend joining ends a practice game; both ready up for a new one | done |
 | Tap a player to shower them with an emoji; picker in the top bar | done |
+| Gold border on cards; a setting shared by the whole room, on by default | done |
 | Sound and haptics | built; nobody has listened on a device yet |
 | Testing | see `TESTING.md`; real phones still to do |
 

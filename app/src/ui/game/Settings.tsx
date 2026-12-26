@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { playSound } from "../../audio"
+import { sendGoldBorder, useRoom } from "../../net/store"
 import { Sheet } from "../bits"
 import { can3D, setSettings, useReducedMotion, useSettings, WORLDS } from "../settings"
 
@@ -14,6 +15,7 @@ const Toggle = ({ label, on, set }: { label: string; on: boolean; set: (on: bool
 export const SettingsButton = () => {
 	const [open, setOpen] = useState(false)
 	const s = useSettings()
+	const goldBorder = useRoom(r => r.view?.goldBorder)
 	const reduced = useReducedMotion()
 	const is3D = can3D && (s.mode === "3d" || (s.mode === "auto" && !reduced))
 	return (
@@ -39,6 +41,7 @@ export const SettingsButton = () => {
 					<Toggle label="🔊 Sound" on={s.sound} set={sound => setSettings({ sound })} />
 					<Toggle label="📳 Buzz" on={s.haptics} set={haptics => setSettings({ haptics })} />
 					<Toggle label="🐢 Less movement" on={reduced} set={calm => setSettings({ calm })} />
+					{goldBorder !== undefined && <Toggle label="✨ Gold cards for everyone" on={goldBorder} set={sendGoldBorder} />}
 				</Sheet>
 			)}
 		</>

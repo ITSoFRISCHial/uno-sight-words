@@ -233,6 +233,11 @@ export class Room extends DurableObject<Env> {
 	private async intent(data: RoomData, ws: WebSocket, message: Exclude<ClientMessage, { t: "join" }>) {
 		const seat = seatOf(ws)
 		if (!seat.token) return fail(ws, "bad_token", "Join the room first.")
+		if (message.t === "gold_border") {
+			if ((data.game.goldBorder ?? true) === message.on) return
+			this.apply(data, engine.setGoldBorder(data.game, message.on, context()), [])
+			return this.commit(data, [])
+		}
 		const playerId = data.tokens[seat.token]
 		if (!playerId) {
 			if (message.t !== "leave") return fail(ws, "not_in_game", "You are watching this game.")

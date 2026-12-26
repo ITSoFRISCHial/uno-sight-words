@@ -108,6 +108,35 @@ const paintSymbol = (c: CanvasRenderingContext2D, card: Card, cx: number, cy: nu
 	c.restore()
 }
 
+type Stops = [offset: number, color: string][]
+const GOLD_EDGE = "#6e4204"
+const GOLD_SHINE: Stops = [
+	[0, "#fff3b0"], [0.12, "#f3c23c"], [0.28, "#b87a10"], [0.42, "#ffe58a"], [0.5, "#fffbe0"],
+	[0.58, "#ffd659"], [0.74, "#a96c0a"], [0.88, "#f6c945"], [1, "#fff0a6"],
+]
+// Darker than the outer band, so the fine line still shows against the cream.
+const GOLD_LINE: Stops = [[0, "#d79a1c"], [0.3, "#a96c0a"], [0.5, "#f0c040"], [0.7, "#a96c0a"], [1, "#d79a1c"]]
+
+/** Shiny gold double line around the cream panel: a dark-edged band on its rim and a fine line inside. */
+const paintGoldBorder = (
+	c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, cardWidth: number,
+) => {
+	const gold = (stops: Stops) => {
+		const g = c.createLinearGradient(x, y, x + w, y + h)
+		for (const [offset, color] of stops) g.addColorStop(offset, color)
+		return g
+	}
+	const ring = (inset: number, lineWidth: number, style: string | CanvasGradient) => {
+		roundRect(c, x + inset, y + inset, w - inset * 2, h - inset * 2, r - inset)
+		c.lineWidth = lineWidth
+		c.strokeStyle = style
+		c.stroke()
+	}
+	ring(0, cardWidth * 0.028, GOLD_EDGE)
+	ring(0, cardWidth * 0.018, gold(GOLD_SHINE))
+	ring(cardWidth * 0.033, cardWidth * 0.009, gold(GOLD_LINE))
+}
+
 const LABEL: Partial<Record<Card["type"], string>> = {
 	block: "Skip", reverse: "Reverse", "buy-2": "+2", "buy-4": "+4", "change-color": "Wild",
 }
@@ -116,7 +145,9 @@ const LABEL: Partial<Record<Card["type"], string>> = {
 export const cardLabel = (card: Card): string => (card.word ? displayWord(card.word) : LABEL[card.type] ?? card.type)
 
 /** Paints a face filling w x h (h should be w * CARD_RATIO). Corners outside the radius stay transparent. */
-export const paintCardFace = (c: CanvasRenderingContext2D, card: Card, w: number, h: number): void => {
+export const paintCardFace = (
+	c: CanvasRenderingContext2D, card: Card, w: number, h: number, goldBorder = true,
+): void => {
 	const p = CARD_COLORS[card.chosenColor ?? card.color]
 	const label = cardLabel(card)
 	c.clearRect(0, 0, w, h)
@@ -138,20 +169,23 @@ export const paintCardFace = (c: CanvasRenderingContext2D, card: Card, w: number
 	roundRect(c, px, (h - ph) / 2, w - px * 2, ph, w * 0.12)
 	c.fillStyle = "#fffdf6"
 	c.fill()
+	if (goldBorder) paintGoldBorder(c, px, (h - ph) / 2, w - px * 2, ph, w * 0.12, w)
 
+	// With the border, everything below is a little smaller to stay clear of its inner line.
+	const wordWidth = w * (goldBorder ? 0.7 : 0.75)
 	if (card.word) {
-		drawCentred(c, label, WORD_FONT, 700, w / 2, h / 2, w * 0.75, ph * 0.6, w * 0.42, p.ink)
+		drawCentred(c, label, WORD_FONT, 700, w / 2, h / 2, wordWidth, ph * 0.6, w * 0.42, p.ink)
 	} else if (card.type === "buy-2") {
 		drawCentred(c, "+2", UI_FONT, 600, w / 2, h / 2, w * 0.66, ph * 0.62, w * 0.5, p.ink)
 	} else if (card.type === "buy-4") {
-		paintSymbol(c, card, w / 2, h / 2, w * 0.68, p.ink)
+		paintSymbol(c, card, w / 2, h / 2, w * (goldBorder ? 0.58 : 0.68), p.ink)
 		c.save()
 		c.shadowColor = "rgba(0,0,0,.55)"
 		c.shadowBlur = w * 0.03
 		drawCentred(c, "+4", UI_FONT, 600, w / 2, h / 2, w * 0.5, ph * 0.5, w * 0.36, "#ffffff")
 		c.restore()
 	} else {
-		paintSymbol(c, card, w / 2, h / 2, w * 0.66, p.ink)
+		paintSymbol(c, card, w / 2, h / 2, w * (goldBorder ? 0.58 : 0.66), p.ink)
 	}
 
 	// Corner index is what shows when cards overlap in a fan, so it gets as much room as possible.

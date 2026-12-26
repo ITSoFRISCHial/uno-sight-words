@@ -48,6 +48,8 @@ export type GameState = {
 	turnEndsAt: number | null
 	/** Winner of the last game; starts the next one. */
 	winnerId: string | null
+	/** Missing in rooms stored before this setting existed, which means on. */
+	goldBorder?: boolean
 }
 
 export type Result = { state: GameState; events: GameEvent[] }
@@ -173,6 +175,7 @@ export const viewFor = (state: GameState, playerId: string | null, now: number):
 		serverNow: now,
 		winnerId: state.status === "ended" ? state.winnerId : null,
 		words: state.words,
+		goldBorder: state.goldBorder ?? true,
 	}
 }
 
@@ -194,6 +197,10 @@ const run = (state: GameState, ctx: Ctx, mutate: (draft: Draft) => void): Result
 	draft.state.version = state.version + 1
 	return { state: draft.state, events: draft.events }
 }
+
+/** Cosmetic, for the whole room; allowed at any time and by anyone, watchers included. */
+export const setGoldBorder = (state: GameState, on: boolean, ctx: Ctx): Result =>
+	run(state, ctx, draft => { draft.state.goldBorder = on })
 
 const need = (state: GameState, playerId: string): Player => {
 	const player = state.players.find(p => p.id === playerId)

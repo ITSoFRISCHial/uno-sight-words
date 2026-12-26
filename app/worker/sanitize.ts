@@ -42,6 +42,8 @@ export const parseMessage = (raw: string): ClientMessage | null => {
 			return { t: "join", token: m.token, name: cleanName(m.name), avatar: cleanAvatar(m.avatar) }
 		case "ready":
 			return typeof m.ready === "boolean" ? { t: "ready", ready: m.ready } : null
+		case "gold_border":
+			return typeof m.on === "boolean" ? { t: "gold_border", on: m.on } : null
 		case "play": {
 			const ids = m.cardIds
 			if (!Array.isArray(ids) || !ids.length || ids.length > 16) return null

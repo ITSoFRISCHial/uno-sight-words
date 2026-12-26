@@ -145,22 +145,26 @@ const paintTexture = (paint: (c: CanvasRenderingContext2D) => void, anisotropy: 
 }
 
 /** Two copies of a card look the same, so textures are shared by what is painted, not by card id. */
-export const faceKey = (card: Card): string => `${card.type}|${card.color}|${card.word ?? ""}|${card.chosenColor ?? ""}`
+const faceKey = (card: Card): string => `${card.type}|${card.color}|${card.word ?? ""}|${card.chosenColor ?? ""}`
 
 /** Reference counted, and keeps a few unused faces so a card that comes back does not repaint. */
 export class FaceCache {
 	private items = new Map<string, { tex: CanvasTexture; refs: number; used: number }>()
 	private tick = 0
+	/** Faces painted with and without the border live side by side, so this can change at any time. */
+	goldBorder = true
 	readonly back: CanvasTexture
 	constructor(private anisotropy: number, private spare = 14) {
 		this.back = paintTexture(c => paintCardBack(c, TEX_W, TEX_H), anisotropy)
 	}
 	get size(): number { return this.items.size }
+	key(card: Card): string { return `${faceKey(card)}|${this.goldBorder}` }
 	acquire(card: Card): CanvasTexture {
-		const key = faceKey(card)
+		const key = this.key(card)
+		const { goldBorder } = this
 		let e = this.items.get(key)
 		if (!e) {
-			e = { tex: paintTexture(c => paintCardFace(c, card, TEX_W, TEX_H), this.anisotropy), refs: 0, used: 0 }
+			e = { tex: paintTexture(c => paintCardFace(c, card, TEX_W, TEX_H, goldBorder), this.anisotropy), refs: 0, used: 0 }
 			this.items.set(key, e)
 		}
 		e.refs++

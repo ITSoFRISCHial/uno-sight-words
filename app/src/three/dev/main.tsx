@@ -35,7 +35,7 @@ let view: RoomView = {
 	code: "DEVV", title: "Dev", isPublic: false, status: "playing", version: 1, you: q.get("watch") ? null : "p0",
 	players: Array.from({ length: num("players", 4) }, (_, i) => ({ id: `p${i}`, name: `P${i}`, avatar: "🦊", ready: true, status: "online" as const, cardCount: i ? 5 + (i % 4) : num("hand", 7) })),
 	maxPlayers: 8, hand: [], canDraw: false, currentPlayerId: "p0", direction: 1, discard: [], drawCount: 70, activeColor: null, pendingDraw: 0,
-	turnEndsAt: null, turnSeconds: 30, serverNow: Date.now(), winnerId: null, words: WORDS,
+	turnEndsAt: null, turnSeconds: 30, serverNow: Date.now(), winnerId: null, words: WORDS, goldBorder: true,
 }
 if (!q.get("fresh")) {
 	view.discard = [make("4", "blue"), make("6", "blue"), make("1", "red"), make("block", "red"), make("2", "red"), make("5", "green")]

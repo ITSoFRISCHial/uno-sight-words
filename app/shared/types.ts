@@ -64,6 +64,8 @@ export type RoomView = {
 	winnerId: string | null
 	/** The ten words in this room. */
 	words: string[]
+	/** Gold line around the middle of each card. One setting for the whole room. */
+	goldBorder: boolean
 }
 
 /**
@@ -111,6 +113,8 @@ export type ClientMessage =
 	| { t: "chat"; text: string }
 	/** `to` is the public id of another seated player. */
 	| { t: "shower"; to: string; emoji: ShowerEmoji }
+	/** Changes the look of the cards for everybody. Watchers may do it too. */
+	| { t: "gold_border"; on: boolean }
 	| { t: "leave" }
 
 /** Room -> browser. The literal strings "ping"/"pong" are used for keep-alive without waking the object. */
